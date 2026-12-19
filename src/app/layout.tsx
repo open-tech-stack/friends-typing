@@ -38,9 +38,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">
         <AnimatedBackground />
         <AuthProvider>
-        <main className="flex-1">
-            {children}
-          </main>
+        {children}
         </AuthProvider>
       </body>
     </html>

@@ -85,6 +85,8 @@ export interface TR_Competition {
     prizePool?: number;
   };
   // Nouveaux champs
+  /** Code d'invitation à partager pour rejoindre une compétition privée. */
+  code?: string;
   coverImage?: string;
   categories?: string[];
   tags?: string[];
@@ -248,3 +250,19 @@ export type KeyboardLayout = TR_User['preferences']['keyboardLayout'];
 export type DifficultyLevel = TR_User['preferences']['difficulty'];
 export type ProfileVisibility = TR_User['privacy']['profileVisibility'];
 export type AchievementRarity = TR_Achievement['rarity'];
+
+export type CertificationLevelId = 'bronze' | 'silver' | 'gold' | 'platinum';
+
+/** Certificat délivré quand l'utilisateur atteint les seuils d'un niveau. */
+export interface TR_Certificate {
+  id: string;
+  userId: string;
+  userName: string;
+  levelId: CertificationLevelId;
+  wpm: number;
+  accuracy: number;
+  testsCompleted: number;
+  issuedAt: Date;
+  /** Code de vérification public, ex. FT-7K2M9QX4AB */
+  code: string;
+}

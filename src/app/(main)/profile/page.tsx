@@ -1,35 +1,51 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { User, Trophy, Zap, Clock, Activity, Settings, Edit, Swords } from 'lucide-react'
-import { useState } from 'react'
+import { User, Trophy, Zap, Clock, Activity, Edit, Swords, Award } from 'lucide-react'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { LEVEL_COLORS, levelById } from '@/lib/certifications'
+import { services } from '@/services'
+import type { DuelView, TR_Certificate } from '@/types/api'
 
 export default function ProfilePage() {
+  const { userData: me, refresh } = useAuth()
   const [isEditing, setIsEditing] = useState(false)
-  const [userData, setUserData] = useState({
-    name: "Alex Dupont",
-    email: "alex.dupont@exemple.com",
-    bio: "Passionné de dactylographie et de compétition. Je m'entraîne quotidiennement pour améliorer ma vitesse et ma précision.",
-    level: "Gold",
-    joinDate: "2022-03-15"
-  })
+  const [form, setForm] = useState({ name: '', bio: '' })
+  const [error, setError] = useState<string | null>(null)
+  const [certs, setCerts] = useState<TR_Certificate[]>([])
+  const [duels, setDuels] = useState<DuelView[]>([])
+
+  useEffect(() => {
+    if (!me) return
+    setForm({ name: me.fullName, bio: me.bio ?? '' })
+    services.certifications.listForUser(me.id).then(setCerts)
+    services.duels.listForUser(me.id).then(setDuels)
+  }, [me])
+
+  if (!me) return null
+  const userData = { name: me.fullName, email: me.email, bio: me.bio || 'Aucune bio pour le moment.', level: me.stats.rank, joinDate: me.createdAt }
+  const st = me.stats
 
   const stats = [
-    { icon: <Zap className="text-[#FE277E]" size={18} />, label: "Vitesse max", value: "128 MPM" },
-    { icon: <Clock className="text-[#3B556D]" size={18} />, label: "Précision", value: "96%" },
-    { icon: <Trophy className="text-yellow-400" size={18} />, label: "Victoires", value: "42" },
-    { icon: <Activity className="text-green-400" size={18} />, label: "Tests", value: "356" }
-  ]
-
-  const recentAchievements = [
-    { name: "Vitesse légendaire", date: "2023-06-10", icon: <Zap className="text-[#FE277E]" size={16} /> },
-    { name: "Série de 10 victoires", date: "2023-05-28", icon: <Trophy className="text-yellow-400" size={16} /> },
-    { name: "Précision parfaite", date: "2023-05-15", icon: <Clock className="text-[#3B556D]" size={16} /> }
+    { icon: <Zap className="text-[#FE277E]" size={18} />, label: "Vitesse max", value: `${st.bestWpm} MPM` },
+    { icon: <Clock className="text-[#3B556D]" size={18} />, label: "Précision", value: `${st.bestAccuracy}%` },
+    { icon: <Trophy className="text-yellow-400" size={18} />, label: "Victoires", value: String(st.duelsWon + st.competitionsWon) },
+    { icon: <Activity className="text-green-400" size={18} />, label: "Tests", value: String(st.testsCompleted) }
   ]
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
-    setUserData(prev => ({ ...prev, [name]: value }))
+    setForm(prev => ({ ...prev, [name]: value }))
+  }
+
+  const save = async () => {
+    const r = await services.users.updateProfile(me.id, { fullName: form.name, bio: form.bio })
+    if (!r.success) return setError(r.error)
+    setError(null)
+    setIsEditing(false)
+    await refresh()
   }
 
   return (
@@ -73,7 +89,7 @@ export default function ProfilePage() {
                   <input
                     type="text"
                     name="name"
-                    value={userData.name}
+                    value={form.name}
                     onChange={handleInputChange}
                     className="text-xl font-bold text-center bg-white/5 border border-white/10 rounded-lg px-4 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
                   />
@@ -89,22 +105,12 @@ export default function ProfilePage() {
               <div className="space-y-4">
                 <div>
                   <label className="text-sm text-gray-400">Email</label>
-                  {isEditing ? (
-                    <input
-                      type="email"
-                      name="email"
-                      value={userData.email}
-                      onChange={handleInputChange}
-                      className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                    />
-                  ) : (
-                    <p className="text-white">{userData.email}</p>
-                  )}
+                                      <p className="text-white">{userData.email}</p>
                 </div>
 
                 <div>
                   <label className="text-sm text-gray-400">Membre depuis</label>
-                  <p className="text-white">{new Date(userData.joinDate).toLocaleDateString()}</p>
+                  <p className="text-white">{userData.joinDate.toLocaleDateString('fr-FR')}</p>
                 </div>
 
                 <div>
@@ -112,7 +118,7 @@ export default function ProfilePage() {
                   {isEditing ? (
                     <textarea
                       name="bio"
-                      value={userData.bio}
+                      value={form.bio}
                       onChange={handleInputChange}
                       rows={3}
                       className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
@@ -124,9 +130,12 @@ export default function ProfilePage() {
               </div>
 
               {isEditing && (
-                <button className="w-full mt-6 bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-4 rounded-lg transition-colors">
-                  Enregistrer les modifications
-                </button>
+                <>
+                  {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
+                  <button onClick={save} className="w-full mt-6 bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-4 rounded-lg transition-colors">
+                    Enregistrer les modifications
+                  </button>
+                </>
               )}
             </div>
 
@@ -139,22 +148,21 @@ export default function ProfilePage() {
             >
               <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Trophy className="text-yellow-400" size={20} />
-                Récompenses récentes
+                Mes certifications
               </h3>
 
               <div className="space-y-3">
-                {recentAchievements.map((achievement, index) => (
-                  <div key={index} className="flex items-center gap-3 p-3 bg-black/20 rounded-lg">
-                    <div className="bg-[#FE277E]/10 p-2 rounded-full">
-                      {achievement.icon}
+                {certs.length === 0 && <p className="text-sm text-gray-400">Aucun certificat pour l'instant. <Link href="/certifications" className="text-[#FE277E] hover:underline">Voir ma progression</Link></p>}
+                {certs.map((c) => (
+                  <Link key={c.id} href={`/certifications/${c.id}`} className="flex items-center gap-3 p-3 bg-black/20 rounded-lg hover:bg-black/30">
+                    <div className="p-2 rounded-full" style={{ background: `linear-gradient(135deg, ${LEVEL_COLORS[c.levelId].from}, ${LEVEL_COLORS[c.levelId].to})` }}>
+                      <Award className="text-black" size={16} />
                     </div>
                     <div>
-                      <p className="font-medium">{achievement.name}</p>
-                      <p className="text-xs text-gray-400">
-                        {new Date(achievement.date).toLocaleDateString()}
-                      </p>
+                      <p className="font-medium">{levelById(c.levelId)?.title}</p>
+                      <p className="text-xs text-gray-400">{c.issuedAt.toLocaleDateString('fr-FR')}</p>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </motion.div>
@@ -185,27 +193,6 @@ export default function ProfilePage() {
               ))}
             </div>
 
-            {/* Graphique de performance */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm mb-8"
-            >
-              <h3 className="text-lg font-semibold mb-6">Performance sur 30 jours</h3>
-              <div className="h-64 bg-black/20 rounded-lg flex items-end justify-between p-4">
-                {[50, 70, 85, 92, 88, 95, 102, 110, 105, 115, 120, 125, 118, 122, 128].map((value, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ height: 0 }}
-                    animate={{ height: `${(value / 150) * 100}%` }}
-                    transition={{ duration: 0.5, delay: index * 0.05 }}
-                    className={`w-3 rounded-t-sm ${value >= 120 ? 'bg-[#FE277E]' : 'bg-[#3B556D]'}`}
-                  />
-                ))}
-              </div>
-            </motion.div>
-
             {/* Historique des activités */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -216,12 +203,14 @@ export default function ProfilePage() {
               <h3 className="text-lg font-semibold mb-6">Activités récentes</h3>
               
               <div className="space-y-4">
-                {[
-                  { type: "Duel", result: "Victoire", wpm: 124, opponent: "Marie D.", date: "2023-06-12T18:30:00" },
-                  { type: "Compétition", result: "3ème place", wpm: 118, opponent: "Tournoi Hebdo", date: "2023-06-10T20:15:00" },
-                  { type: "Solo", result: "Record personnel", wpm: 128, opponent: null, date: "2023-06-08T15:45:00" },
-                  { type: "Duel", result: "Défaite", wpm: 112, opponent: "Jean P.", date: "2023-06-05T19:20:00" }
-                ].map((activity, index) => (
+                {duels.length === 0 && <p className="text-sm text-gray-400">Aucune activité récente.</p>}
+                {duels.slice(0, 6).map((d) => ({
+                  type: 'Duel',
+                  result: d.status !== 'completed' ? 'En attente' : d.winner === me.id ? 'Victoire' : 'Défaite',
+                  wpm: d.wpm1,
+                  opponent: d.player2Name,
+                  date: d.createdAt,
+                })).map((activity, index) => (
                   <motion.div
                     key={index}
                     initial={{ opacity: 0, x: -20 }}
@@ -249,7 +238,7 @@ export default function ProfilePage() {
                       </div>
                     </div>
                     <p className="text-sm text-gray-400">
-                      {new Date(activity.date).toLocaleDateString()}
+                      {activity.date.toLocaleDateString('fr-FR')}
                     </p>
                   </motion.div>
                 ))}

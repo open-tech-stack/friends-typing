@@ -2,12 +2,41 @@
 
 import { motion } from 'framer-motion'
 import { Settings, Palette, Keyboard, Bell, Shield, Mail } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { services } from '@/services'
+import type { PreferencesPatch, PrivacyPatch } from '@/types/api'
+
+const THEMES = [['clair', 'light'], ['sombre', 'dark'], ['système', 'system']] as const
+const VISIBILITY = [['public', 'public'], ['amis seulement', 'friends'], ['privé', 'private']] as const
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('appearance')
-  const [theme, setTheme] = useState('dark')
-  const [keyboardLayout, setKeyboardLayout] = useState('azerty')
+  const router = useRouter()
+  const { userData, refresh, logout } = useAuth()
+  const [saved, setSaved] = useState(false)
+  const theme = userData?.preferences.theme ?? 'dark'
+  const keyboardLayout = userData?.preferences.keyboardLayout ?? 'azerty'
+
+  const savePrefs = async (patch: PreferencesPatch) => {
+    if (!userData) return
+    await services.users.updatePreferences(userData.id, patch)
+    await refresh()
+    setSaved(true)
+    setTimeout(() => setSaved(false), 1500)
+  }
+  const savePrivacy = async (patch: PrivacyPatch) => {
+    if (!userData) return
+    await services.users.updatePrivacy(userData.id, patch)
+    await refresh()
+  }
+  const deleteAccount = async () => {
+    if (!userData || !window.confirm('Supprimer définitivement ton compte et tes certificats ?')) return
+    await services.users.deleteAccount(userData.id)
+    await logout()
+    router.replace('/register')
+  }
   const [notifications, setNotifications] = useState({
     email: true,
     sounds: true,
@@ -33,6 +62,7 @@ export default function SettingsPage() {
         <div className="flex items-center gap-3 mb-8">
           <Settings className="text-[#FE277E]" size={32} />
           <h1 className="text-3xl font-bold">Paramètres</h1>
+          {saved && <span className="ml-auto text-sm text-green-400">Enregistré</span>}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -105,11 +135,11 @@ export default function SettingsPage() {
                   <div>
                     <h3 className="text-lg font-medium mb-3">Thème</h3>
                     <div className="grid grid-cols-3 gap-3">
-                      {['clair', 'sombre', 'système'].map((option) => (
+                      {THEMES.map(([option, value]) => (
                         <button
                           key={option}
-                          onClick={() => setTheme(option)}
-                          className={`py-3 rounded-lg transition-colors ${theme === option ? 'bg-[#FE277E] text-white' : 'bg-white/5 hover:bg-white/10'}`}
+                          onClick={() => savePrefs({ theme: value })}
+                          className={`py-3 rounded-lg transition-colors ${theme === value ? 'bg-[#FE277E] text-white' : 'bg-white/5 hover:bg-white/10'}`}
                         >
                           {option.charAt(0).toUpperCase() + option.slice(1)}
                         </button>
@@ -118,24 +148,10 @@ export default function SettingsPage() {
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-medium mb-3">Accent color</h3>
-                    <div className="grid grid-cols-5 gap-3">
-                      {['#FE277E', '#3B556D', '#8A4FFF', '#00C4A7', '#FFB800'].map((color) => (
-                        <button
-                          key={color}
-                          onClick={() => {}}
-                          className="h-10 rounded-lg transition-transform hover:scale-105"
-                          style={{ backgroundColor: color }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
                     <h3 className="text-lg font-medium mb-3">Animations</h3>
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" defaultChecked />
+                        <input type="checkbox" className="sr-only peer" checked={userData?.preferences.enableAnimations ?? true} onChange={(e) => savePrefs({ enableAnimations: e.target.checked })} />
                         <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
                         <span>Activer les animations</span>
                       </label>
@@ -164,7 +180,7 @@ export default function SettingsPage() {
                       {['azerty', 'qwerty', 'bépo'].map((layout) => (
                         <button
                           key={layout}
-                          onClick={() => setKeyboardLayout(layout)}
+                          onClick={() => savePrefs({ keyboardLayout: layout as PreferencesPatch['keyboardLayout'] })}
                           className={`py-3 rounded-lg transition-colors ${keyboardLayout === layout ? 'bg-[#FE277E] text-white' : 'bg-white/5 hover:bg-white/10'}`}
                         >
                           {layout.toUpperCase()}
@@ -263,11 +279,11 @@ export default function SettingsPage() {
                   <div>
                     <h3 className="text-lg font-medium mb-3">Visibilité du profil</h3>
                     <div className="grid grid-cols-3 gap-3">
-                      {['public', 'amis seulement', 'privé'].map((option) => (
+                      {VISIBILITY.map(([option, value]) => (
                         <button
                           key={option}
-                          onClick={() => {}}
-                          className="py-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                          onClick={() => savePrivacy({ profileVisibility: value })}
+                          className={`py-3 rounded-lg transition-colors ${userData?.privacy.profileVisibility === value ? 'bg-[#FE277E] text-white' : 'bg-white/5 hover:bg-white/10'}`}
                         >
                           {option.charAt(0).toUpperCase() + option.slice(1)}
                         </button>
@@ -279,19 +295,13 @@ export default function SettingsPage() {
                     <h3 className="text-lg font-medium mb-3">Historique de dactylographie</h3>
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" defaultChecked />
+                        <input type="checkbox" className="sr-only peer" checked={userData?.privacy.saveHistory ?? true} onChange={(e) => savePrivacy({ saveHistory: e.target.checked })} />
                         <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
                         <span>Enregistrer mes résultats</span>
                       </label>
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="text-lg font-medium mb-3">Sécurité</h3>
-                    <button className="w-full bg-white/5 hover:bg-white/10 border border-white/10 py-3 px-4 rounded-lg transition-colors text-left">
-                      Changer le mot de passe
-                    </button>
-                  </div>
                 </div>
               </motion.div>
             )}
@@ -314,12 +324,10 @@ export default function SettingsPage() {
                     <div className="flex items-center gap-4">
                       <input
                         type="email"
-                        defaultValue="utilisateur@exemple.com"
-                        className="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
+                        readOnly
+                        value={userData?.email ?? ''}
+                        className="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-gray-300"
                       />
-                      <button className="bg-[#3B556D] hover:bg-[#2A3E50] text-white py-3 px-6 rounded-lg transition-colors">
-                        Mettre à jour
-                      </button>
                     </div>
                   </div>
 
@@ -328,7 +336,7 @@ export default function SettingsPage() {
                     <p className="text-gray-400 mb-4">
                       La suppression de votre compte est permanente. Toutes vos données seront effacées et ne pourront pas être récupérées.
                     </p>
-                    <button className="text-red-400 hover:text-red-300 border border-red-400/30 hover:border-red-300/30 py-3 px-6 rounded-lg transition-colors">
+                    <button onClick={deleteAccount} className="text-red-400 hover:text-red-300 border border-red-400/30 hover:border-red-300/30 py-3 px-6 rounded-lg transition-colors">
                       Supprimer mon compte
                     </button>
                   </div>

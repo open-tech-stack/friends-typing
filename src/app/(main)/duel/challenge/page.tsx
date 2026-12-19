@@ -2,17 +2,35 @@
 
 import { motion } from 'framer-motion'
 import { Swords, UserPlus, Mail, Clock, Zap, Trophy } from 'lucide-react'
-import { useState } from 'react'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { services } from '@/services'
+import type { DuelView } from '@/types/api'
 
 export default function DuelPage() {
   const [email, setEmail] = useState('')
   const [isChallengeSent, setIsChallengeSent] = useState(false)
   const [selectedTime, setSelectedTime] = useState(60)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const { userData } = useAuth()
+  const [error, setError] = useState<string | null>(null)
+  const [duelId, setDuelId] = useState<string | null>(null)
+  const [position, setPosition] = useState(0)
+  const [pending, setPending] = useState<DuelView[]>([])
+  useEffect(() => {
+    if (userData) services.leaderboard.positionOf(userData.id).then(setPosition)
+    if (userData) services.duels.listForUser(userData.id).then((l) => setPending(l.filter((d) => d.status === 'pending')))
+  }, [userData, isChallengeSent])
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!userData) return
+    const r = await services.duels.challengeByEmail(userData.id, email, selectedTime)
+    if (!r.success) return setError(r.error)
+    setError(null)
+    setDuelId(r.data.id)
     setIsChallengeSent(true)
-    // Ici vous ajouteriez la logique pour envoyer le défi
   }
 
   return (
@@ -74,6 +92,7 @@ export default function DuelPage() {
                   </div>
                 </div>
 
+                {error && <p className="text-sm text-red-300">{error}</p>}
                 <button
                   type="submit"
                   className="w-full bg-[#FE277E] hover:bg-[#E21D6D] text-white py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
@@ -91,10 +110,15 @@ export default function DuelPage() {
                 <div className="bg-[#FE277E]/10 border border-[#FE277E]/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
                   <Mail className="text-[#FE277E]" size={24} />
                 </div>
-                <h3 className="text-xl font-bold mb-2">Défi envoyé !</h3>
+                <h3 className="text-xl font-bold mb-2">Défi créé !</h3>
                 <p className="text-gray-400 mb-4">
-                  Un email a été envoyé à <span className="text-white">{email}</span> avec votre défi.
+                  Le défi pour <span className="text-white">{email}</span> est enregistré. L'envoi d'email sera actif avec le backend ; en attendant, joue ta manche.
                 </p>
+                {duelId && (
+                  <Link href={`/duel/${duelId}`} className="inline-block mb-4 rounded-lg bg-[#FE277E] px-4 py-2 text-white hover:bg-[#E21D6D]">
+                    Jouer ma manche
+                  </Link>
+                )}<br />
                 <button
                   onClick={() => setIsChallengeSent(false)}
                   className="text-[#FE277E] hover:text-[#E21D6D] underline transition-colors"
@@ -116,30 +140,23 @@ export default function DuelPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[#FE277E]/10 rounded-full flex items-center justify-center">
-                    <UserPlus className="text-[#FE277E]" size={16} />
+              {pending.length === 0 && <p className="text-sm text-gray-400">Aucun défi en attente.</p>}
+              {pending.map((d) => (
+                <Link key={d.id} href={`/duel/${d.id}`} className="flex items-center justify-between p-4 bg-white/5 rounded-lg hover:bg-white/10">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-[#FE277E]/10 rounded-full flex items-center justify-center">
+                      <UserPlus className="text-[#FE277E]" size={16} />
+                    </div>
+                    <span>{d.player2Name}</span>
                   </div>
-                  <span>john.doe@exemple.com</span>
-                </div>
-                <span className="text-sm text-gray-400">Il y a 2 min</span>
-              </div>
-
-              <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[#3B556D]/10 rounded-full flex items-center justify-center">
-                    <Trophy className="text-[#3B556D]" size={16} />
-                  </div>
-                  <span>marie.dupont@exemple.com</span>
-                </div>
-                <span className="text-sm text-gray-400">Hier</span>
-              </div>
+                  <span className="text-sm text-gray-400">{d.createdAt.toLocaleDateString('fr-FR')}</span>
+                </Link>
+              ))}
             </div>
 
-            <button className="w-full mt-6 border border-[#3B556D] text-[#3B556D] hover:bg-[#3B556D]/10 py-2 px-4 rounded-lg transition-colors">
-              Voir tous les défis
-            </button>
+            <Link href="/duel" className="mt-6 block w-full text-center border border-[#3B556D] text-[#3B556D] hover:bg-[#3B556D]/10 py-2 px-4 rounded-lg transition-colors">
+              Voir tous les duels
+            </Link>
           </motion.div>
         </motion.div>
 
@@ -157,9 +174,9 @@ export default function DuelPage() {
                   <Zap className="text-[#FE277E]" size={18} />
                   Victoires
                 </h3>
-                <p className="text-gray-400 text-sm">Derniers 30 jours</p>
+                <p className="text-gray-400 text-sm">Total</p>
               </div>
-              <span className="text-3xl font-bold">24</span>
+              <span className="text-3xl font-bold">{userData?.stats.duelsWon ?? 0}</span>
             </div>
           </div>
 
@@ -172,7 +189,7 @@ export default function DuelPage() {
                 </h3>
                 <p className="text-gray-400 text-sm">Total effectués</p>
               </div>
-              <span className="text-3xl font-bold">156</span>
+              <span className="text-3xl font-bold">{(userData?.stats.duelsWon ?? 0) + (userData?.stats.duelsLost ?? 0)}</span>
             </div>
           </div>
 
@@ -185,7 +202,7 @@ export default function DuelPage() {
                 </h3>
                 <p className="text-gray-400 text-sm">Position globale</p>
               </div>
-              <span className="text-3xl font-bold">#42</span>
+              <span className="text-3xl font-bold">{position ? `#${position}` : '—'}</span>
             </div>
           </div>
         </motion.div>

@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { services } from '@/services'
 import { motion } from 'framer-motion'
 import { typingContent, timerOptions } from '@/lib/data'
 import { Selectors } from '@/components/typing-test/Selectors'
@@ -23,6 +25,9 @@ export default function TypingTestPage() {
   const [selectedCategory, setSelectedCategory] = useState('technologie')
   const [selectedTheme, setSelectedTheme] = useState('ia')
   const [useTimer, setUseTimer] = useState(true)
+  const [unlocked, setUnlocked] = useState<string[]>([])
+  const { userData, refresh } = useAuth()
+  const saved = useRef(false)
 
   const sampleText = typingContent[selectedCategory as keyof typeof typingContent].themes[selectedTheme as keyof typeof typingContent.technologie.themes]
 
@@ -63,6 +68,8 @@ export default function TypingTestPage() {
   }, [input, startTime, sampleText])
 
   const handleRestart = () => {
+    saved.current = false
+    setUnlocked([])
     setInput('')
     setStartTime(null)
     setWpm(0)
@@ -91,6 +98,18 @@ export default function TypingTestPage() {
     setUseTimer(value !== 0)
     handleRestart()
   }
+
+  // Enregistre le résultat une seule fois et signale les certifications débloquées
+  useEffect(() => {
+    if (!completed || saved.current || !userData || input.length === 0) return
+    saved.current = true
+    ;(async () => {
+      await services.users.recordTest(userData.id, { wpm, accuracy, mode: 'solo' })
+      const after = await services.certifications.progress(userData.id)
+      setUnlocked(after.filter((p) => p.eligible && !p.certificate).map((p) => p.level.title))
+      await refresh()
+    })()
+  }, [completed, userData, input, wpm, accuracy, refresh])
 
   // Gestion des touches pressées
   useEffect(() => {
@@ -160,6 +179,7 @@ export default function TypingTestPage() {
         wpm={wpm}
         accuracy={accuracy}
         onRestart={handleRestart}
+        unlocked={unlocked}
       />
     </div>
   )

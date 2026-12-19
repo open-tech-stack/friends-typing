@@ -8,7 +8,7 @@ import { ArrowRight, Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AuthService } from '@/services/auth'
+import { useAuth } from '@/context/AuthContext'
 import { AuthModal } from '@/components/ui/AuthModal'
 
 export default function LoginPage() {
@@ -27,6 +27,7 @@ export default function LoginPage() {
     title: '' 
   })
   const router = useRouter()
+  const { login } = useAuth()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -48,7 +49,7 @@ export default function LoginPage() {
       message: ''
     })
 
-    const result = await AuthService.login(email, password)
+    const result = await login({ email, password })
 
     if (result.success) {
       setModal({
@@ -57,7 +58,7 @@ export default function LoginPage() {
         title: 'Connexion réussie !',
         message: 'Redirection vers le tableau de bord...'
       })
-      setTimeout(() => router.push('/dashboard'), 1500)
+      setTimeout(() => router.push('/dashboard'), 800)
     } else {
       setModal({
         type: 'error',

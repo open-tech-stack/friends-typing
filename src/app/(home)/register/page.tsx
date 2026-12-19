@@ -9,7 +9,7 @@ import { ArrowRight, Mail, Lock, Eye, EyeOff, User } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AuthService } from '@/services/auth'
+import { useAuth } from '@/context/AuthContext'
 import { AuthModal } from '@/components/ui/AuthModal'
 
 export default function RegisterPage() {
@@ -29,6 +29,7 @@ export default function RegisterPage() {
     title: '' 
   })
   const router = useRouter()
+  const { register } = useAuth()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,7 +61,7 @@ export default function RegisterPage() {
       message: ''
     })
 
-    const result = await AuthService.register(email, password, fullName)
+    const result = await register({ email, password, fullName })
 
     if (result.success) {
       setModal({

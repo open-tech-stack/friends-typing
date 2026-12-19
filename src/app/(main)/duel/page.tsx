@@ -2,24 +2,44 @@
 
 import { motion } from 'framer-motion'
 import { Swords, UserPlus, Search, Zap, Trophy, Clock, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { services } from '@/services'
+import type { DuelView, TR_LeaderboardEntry } from '@/types/api'
 import Link from 'next/link'
 
 export default function DuelPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [activeTab, setActiveTab] = useState('live')
 
-  const liveDuels = [
-    { id: 1, player1: "Marie D.", player2: "Jean P.", wpm1: 84, wpm2: 92, timeLeft: 45 },
-    { id: 2, player1: "Alex T.", player2: "Sam R.", wpm1: 112, wpm2: 105, timeLeft: 32 },
-    { id: 3, player1: "You", player2: "Lucie M.", wpm1: 98, wpm2: 87, timeLeft: 28 }
-  ]
+  const { userData } = useAuth()
+  const [live, setLive] = useState<DuelView[]>([])
+  const [mine, setMine] = useState<DuelView[]>([])
+  const [board, setBoard] = useState<TR_LeaderboardEntry[]>([])
+  const [tick, setTick] = useState(0)
 
-  const recentDuels = [
-    { id: 1, opponent: "Pierre L.", result: "Victoire", wpm: 124, date: "2023-06-12" },
-    { id: 2, opponent: "Emma S.", result: "Défaite", wpm: 98, date: "2023-06-10" },
-    { id: 3, opponent: "Antoine V.", result: "Victoire", wpm: 132, date: "2023-06-08" }
-  ]
+  useEffect(() => {
+    services.duels.listLive().then(setLive)
+    services.leaderboard.top(5).then(setBoard)
+    if (userData) services.duels.listForUser(userData.id).then(setMine)
+  }, [userData])
+
+  // Les duels en direct sont simulés : on fait avancer les compteurs
+  useEffect(() => {
+    const t = setInterval(() => setTick((x) => x + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+
+  const liveDuels = live.map((d, i) => ({
+    id: d.id, player1: d.player1Name, player2: d.player2Name,
+    wpm1: d.wpm1 + ((tick + i) % 5), wpm2: d.wpm2 + ((tick * 2 + i) % 5),
+    timeLeft: Math.max(0, d.timeLimit - ((tick + i * 7) % d.timeLimit)),
+  }))
+
+  const recentDuels = mine.filter((d) => d.status === 'completed').map((d) => ({
+    id: d.id, opponent: d.player2Name, result: d.winner === userData?.id ? 'Victoire' : 'Défaite', wpm: d.wpm1, date: d.completedAt ?? d.createdAt,
+  }))
+  const st = userData?.stats
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -138,7 +158,7 @@ export default function DuelPage() {
                   
                   <Link href={`/duel/${duel.id}`} className="mt-6 block">
                     <button className="w-full bg-[#3B556D] hover:bg-[#2A3E50] text-white py-2 px-4 rounded-lg transition-colors">
-                      {duel.player1 === 'You' || duel.player2 === 'You' ? 'Rejoindre' : 'Observer'}
+                      {'Observer'}
                     </button>
                   </Link>
                 </motion.div>
@@ -159,6 +179,9 @@ export default function DuelPage() {
                   </tr>
                 </thead>
                 <tbody>
+                  {recentDuels.length === 0 && (
+                    <tr><td colSpan={4} className="py-6 text-center text-gray-400">Aucun duel terminé. Lance un duel aléatoire !</td></tr>
+                  )}
                   {recentDuels.map((duel, index) => (
                     <motion.tr
                       key={duel.id}
@@ -172,7 +195,7 @@ export default function DuelPage() {
                         {duel.result}
                       </td>
                       <td className="py-4">{duel.wpm} MPM</td>
-                      <td className="py-4 text-gray-400">{new Date(duel.date).toLocaleDateString()}</td>
+                      <td className="py-4 text-gray-400">{duel.date.toLocaleDateString('fr-FR')}</td>
                     </motion.tr>
                   ))}
                 </tbody>
@@ -190,24 +213,14 @@ export default function DuelPage() {
                 </h3>
                 
                 <div className="space-y-3">
-                  {[1, 2, 3, 4, 5].map((rank) => (
-                    <motion.div
-                      key={rank}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: rank * 0.1 }}
-                      className={`flex items-center justify-between p-3 rounded-lg ${rank === 4 ? 'bg-[#FE277E]/10' : 'bg-black/20'}`}
-                    >
+                  {board.map((e) => (
+                    <div key={e.userId} className={`flex items-center justify-between p-3 rounded-lg ${e.userId === userData?.id ? 'bg-[#FE277E]/10' : 'bg-black/20'}`}>
                       <div className="flex items-center gap-3">
-                        <span className={`w-6 h-6 flex items-center justify-center rounded-full ${rank <= 3 ? 'bg-yellow-400/20 text-yellow-400' : 'bg-white/10'}`}>
-                          {rank}
-                        </span>
-                        <span className={rank === 4 ? 'font-bold text-[#FE277E]' : ''}>
-                          {rank === 4 ? 'Vous' : `Joueur ${rank}`}
-                        </span>
+                        <span className={`w-6 h-6 flex items-center justify-center rounded-full ${e.rank <= 3 ? 'bg-yellow-400/20 text-yellow-400' : 'bg-white/10'}`}>{e.rank}</span>
+                        <span className={e.userId === userData?.id ? 'font-bold text-[#FE277E]' : ''}>{e.userId === userData?.id ? 'Vous' : e.fullName}</span>
                       </div>
-                      <span className="font-bold">{150 - rank * 10} MPM</span>
-                    </motion.div>
+                      <span className="font-bold">{e.wpm} MPM</span>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -221,19 +234,19 @@ export default function DuelPage() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span>Victoires</span>
-                    <span className="font-bold">24</span>
+                    <span className="font-bold">{st?.duelsWon ?? 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Défaites</span>
-                    <span className="font-bold">8</span>
+                    <span className="font-bold">{st?.duelsLost ?? 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Meilleur score</span>
-                    <span className="font-bold text-[#FE277E]">132 MPM</span>
+                    <span className="font-bold text-[#FE277E]">{st?.bestWpm ?? 0} MPM</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Précision moyenne</span>
-                    <span className="font-bold">94%</span>
+                    <span className="font-bold">{st?.accuracy ?? 0}%</span>
                   </div>
                 </div>
               </div>

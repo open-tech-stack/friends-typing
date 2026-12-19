@@ -6,72 +6,31 @@ import { motion } from 'framer-motion'
 import { Clock, Swords, Users, Trophy, Zap, History } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { DashboardService } from '@/services/dashboard'
-import { getAuth } from 'firebase/auth'
-import { AuthModal } from '@/components/ui/AuthModal'
+import { Award } from 'lucide-react'
+import { useAuth } from '@/context/AuthContext'
+import { services } from '@/services'
+import type { CertificationProgress } from '@/types/api'
+import { LEVEL_COLORS } from '@/lib/certifications'
 
 export default function DashboardPage() {
-  const [userStats, setUserStats] = useState({
-    wpm: 0,
-    accuracy: 0,
-    points: 0,
-    rank: 'Bronze',
-    competitionsWon: 0
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { userData } = useAuth()
+  const [cert, setCert] = useState<CertificationProgress | null>(null)
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const auth = getAuth();
-        const userId = auth.currentUser?.uid;
-        
-        if (!userId) {
-          throw new Error("User not authenticated");
-        }
+    if (!userData) return
+    services.certifications.progress(userData.id).then((all) => {
+      // prochain niveau non obtenu, sinon le dernier
+      setCert(all.find((p) => !p.certificate) ?? all[all.length - 1] ?? null)
+    })
+  }, [userData])
 
-        const stats = await DashboardService.getUserStats(userId);
-        setUserStats({
-          wpm: stats.bestWpm,
-          accuracy: stats.bestAccuracy,
-          points: stats.points,
-          rank: stats.rank,
-          competitionsWon: stats.competitionsWon
-        });
-
-        setLoading(false);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An unknown error occurred');
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-center items-center h-64">
-          <p>Chargement des données...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <AuthModal
-          isOpen={true}
-          type="error"
-          title="Erreur"
-          message={error}
-          onClose={() => setError(null)}
-        />
-      </div>
-    );
+  const st = userData?.stats
+  const userStats = {
+    wpm: st?.bestWpm ?? 0,
+    accuracy: st?.bestAccuracy ?? 0,
+    points: st?.points ?? 0,
+    rank: st?.rank ?? 'Bronze',
+    competitionsWon: st?.competitionsWon ?? 0,
   }
 
   return (
@@ -108,6 +67,25 @@ export default function DashboardPage() {
           description="Compétitions"
         />
       </motion.div>
+
+
+      {cert && (
+        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mb-12">
+          <Link href="/certifications" className="block bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm hover:border-[#FE277E]/40 transition-colors">
+            <div className="flex items-center gap-3 mb-3">
+              <Award className="text-[#FE277E]" size={24} />
+              <h3 className="text-xl font-semibold">Certification : {cert.level.title}</h3>
+              <span className="ml-auto text-xs px-2 py-1 rounded-full text-black font-medium" style={{ background: `linear-gradient(90deg, ${LEVEL_COLORS[cert.level.id].from}, ${LEVEL_COLORS[cert.level.id].to})` }}>{LEVEL_COLORS[cert.level.id].label}</span>
+            </div>
+            <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-full bg-[#FE277E] transition-all" style={{ width: `${cert.percent}%` }} />
+            </div>
+            <p className="text-sm text-gray-400 mt-2">
+              {cert.certificate ? 'Certificat obtenu.' : cert.eligible ? 'Conditions remplies : réclame ton certificat !' : `${cert.percent} % de progression vers ce niveau`}
+            </p>
+          </Link>
+        </motion.section>
+      )}
 
       {/* Section Modes de jeu */}
       <motion.section

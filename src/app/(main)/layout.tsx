@@ -1,11 +1,11 @@
 'use client'
 
-import { AuthProvider } from '@/context/AuthContext'
+import { useAuth } from '@/context/AuthContext'
 import { motion } from 'framer-motion'
-import { Home, Keyboard, Swords, Trophy, User, Settings, LogOut, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Home, Keyboard, Swords, Trophy, User, Settings, LogOut, Award, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 
 export default function MainLayout({
   children,
@@ -13,13 +13,29 @@ export default function MainLayout({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
+  const router = useRouter()
+  const { currentUser, loading, logout } = useAuth()
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  // Garde de route : les pages de l'application exigent une session
+  useEffect(() => {
+    if (!loading && !currentUser) router.replace('/login')
+  }, [loading, currentUser, router])
+
+  useEffect(() => setMobileOpen(false), [pathname])
+
+  const handleLogout = async () => {
+    await logout()
+    router.replace('/login')
+  }
 
   const navItems = [
     { href: '/dashboard', icon: Home, label: 'Accueil' },
     { href: '/typing-test', icon: Keyboard, label: 'Typing Test' },
     { href: '/duel', icon: Swords, label: 'Duel' },
     { href: '/competitions', icon: Trophy, label: 'Compétitions' },
+    { href: '/certifications', icon: Award, label: 'Certifications' },
     { href: '/profile', icon: User, label: 'Profil' },
     { href: '/settings', icon: Settings, label: 'Paramètres' },
   ]
@@ -28,8 +44,13 @@ export default function MainLayout({
     setIsSidebarCollapsed(!isSidebarCollapsed)
   }
 
+  if (loading || !currentUser) {
+    return <div className="flex h-screen items-center justify-center text-gray-400">Chargement…</div>
+  }
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
+
   return (
-    
     <div className="flex h-screen w-full overflow-hidden">
       {/* Sidebar élégante */}
       <motion.aside
@@ -52,7 +73,7 @@ export default function MainLayout({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${pathname === item.href ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-white/5'} ${isSidebarCollapsed ? 'justify-center' : ''}`}
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${isActive(item.href) ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-white/5'} ${isSidebarCollapsed ? 'justify-center' : ''}`}
               title={isSidebarCollapsed ? item.label : undefined}
             >
               <item.icon size={18} />
@@ -63,6 +84,7 @@ export default function MainLayout({
 
         <div className={`p-4 border-t border-white/10 ${isSidebarCollapsed ? 'flex justify-center' : ''}`}>
           <button 
+            onClick={handleLogout}
             className={`flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/5 transition-colors w-full ${isSidebarCollapsed ? 'justify-center' : ''}`}
             title={isSidebarCollapsed ? "Déconnexion" : undefined}
           >
@@ -92,17 +114,29 @@ export default function MainLayout({
           <div className="container mx-auto px-4 py-3">
             <div className="flex items-center justify-between">
               <Link href="/dashboard" className="text-lg font-semibold">TypeRace</Link>
-              {/* Menu mobile à implémenter */}
+              <button onClick={() => setMobileOpen((o) => !o)} aria-label="Menu" className="p-2 rounded-lg hover:bg-white/10">
+                {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+              </button>
             </div>
           </div>
+          {mobileOpen && (
+            <nav className="border-t border-white/10 bg-[#0b0f17]/95 backdrop-blur-lg p-3 space-y-1">
+              {navItems.map((item) => (
+                <Link key={item.href} href={item.href} className={`flex items-center gap-3 px-4 py-3 rounded-lg ${isActive(item.href) ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-white/5'}`}>
+                  <item.icon size={18} /> {item.label}
+                </Link>
+              ))}
+              <button onClick={handleLogout} className="flex w-full items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/5">
+                <LogOut size={18} /> Déconnexion
+              </button>
+            </nav>
+          )}
         </header>
 
         {/* Contenu des pages */}
-        <AuthProvider>
         <main className="flex-1 relative">
           {children}
         </main>
-        </AuthProvider>
        
       </div>
     </div>

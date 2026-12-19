@@ -1,67 +1,65 @@
-// context/AuthContext.tsx
 'use client'
 
-import { createContext, useContext, useEffect, useState } from 'react'
-import { getAuth, User, onAuthStateChanged } from 'firebase/auth'
-import { app, db } from '@/lib/cf.firebase'
-import { TR_User } from '@/types/users'
-import { doc, getDoc } from 'firebase/firestore'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { services } from '@/services'
+import type { LoginInput, RegisterInput, Result, TR_User } from '@/types/api'
 
 interface AuthContextType {
-  currentUser: User | null
+  /** Identité minimale de la session (même forme qu'avec l'ancien SDK : uid, email, displayName). */
+  currentUser: { uid: string; email: string; displayName: string } | null
   userData: TR_User | null
   loading: boolean
+  login: (input: LoginInput) => Promise<Result<TR_User>>
+  register: (input: RegisterInput) => Promise<Result<TR_User>>
+  logout: () => Promise<void>
+  /** Recharge l'utilisateur (après un test, une modification de profil…). */
+  refresh: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextType>({
-  currentUser: null,
-  userData: null,
-  loading: true
-})
+const AuthContext = createContext<AuthContextType | null>(null)
 
 export function useAuth() {
-  return useContext(AuthContext)
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth doit être utilisé dans <AuthProvider>')
+  return ctx
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [userData, setUserData] = useState<TR_User | null>(null)
   const [loading, setLoading] = useState(true)
-  const auth = getAuth(app)
+
+  const refresh = useCallback(async () => {
+    setUserData(await services.auth.getSession())
+  }, [])
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setCurrentUser(user)
-      
-      if (user) {
-        // Chargez les données supplémentaires de l'utilisateur depuis Firestore
-        try {
-          const userDoc = await getDoc(doc(db, "TR_Users", user.uid))
-          if (userDoc.exists()) {
-            setUserData(userDoc.data() as TR_User)
-          }
-        } catch (error) {
-          console.error("Error loading user data:", error)
-        }
-      } else {
-        setUserData(null)
-      }
-      
-      setLoading(false)
-    })
+    refresh().finally(() => setLoading(false))
+  }, [refresh])
 
-    return unsubscribe
-  }, [auth])
+  const login = useCallback(async (input: LoginInput) => {
+    const r = await services.auth.login(input)
+    if (r.success) setUserData(r.data)
+    return r
+  }, [])
 
-  const value = {
-    currentUser,
-    userData,
-    loading
-  }
+  const register = useCallback(async (input: RegisterInput) => {
+    const r = await services.auth.register(input)
+    if (r.success) setUserData(r.data)
+    return r
+  }, [])
 
-  return (
-    <AuthContext.Provider value={value}>
-      {!loading && children}
-    </AuthContext.Provider>
+  const logout = useCallback(async () => {
+    await services.auth.logout()
+    setUserData(null)
+  }, [])
+
+  const value = useMemo<AuthContextType>(
+    () => ({
+      currentUser: userData ? { uid: userData.id, email: userData.email, displayName: userData.fullName } : null,
+      userData, loading, login, register, logout, refresh,
+    }),
+    [userData, loading, login, register, logout, refresh],
   )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

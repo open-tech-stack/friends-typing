@@ -1,6 +1,21 @@
+# FriendsTyping (frontend)
+
+Frontend Next.js **sans aucune dépendance Firebase**. Toutes les données passent par une couche de services typée.
+
+## Architecture des données
+
+- `src/services/contracts.ts` : interfaces (`AuthApi`, `UsersApi`, `DuelsApi`, `CompetitionsApi`, `LeaderboardApi`, `CertificationsApi`).
+- `src/services/local/*` : implémentation locale (localStorage, clé `ft:db:v1`) avec jeu de données de démonstration (joueurs simulés, duels, compétitions). Les mots de passe sont salés et hachés (SHA-256) même en local.
+- `src/services/index.ts` : **unique point de bascule**. Pour brancher le backend NestJS, remplacer ces implémentations par des clients HTTP respectant `contracts.ts`.
+- `src/types/api.ts` : enveloppe `Result<T>` et DTOs d'entrée.
+
+## Certifications
+
+Quatre niveaux (Bronze, Argent, Or, Platine) définis dans `src/lib/certifications.ts`, débloqués selon la progression : meilleure vitesse, meilleure précision et nombre de tests. Le certificat obtenu a un code public `FT-XXXXXXXXXX` vérifiable sur `/certifications/verify`, et peut être imprimé / exporté en PDF.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Structure DB
+## Modèle de données (référence pour le futur schéma Prisma)
 
 voici la structure optimisée pour Firestore avec toutes les collections nécessaires :
 

@@ -1,16 +1,20 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { Trophy, BarChart2, Award } from 'lucide-react'
+import Link from 'next/link'
 
 export const ResultsModal = ({
   isOpen,
   wpm,
   accuracy,
-  onRestart
+  onRestart,
+  unlocked = []
 }: {
   isOpen: boolean
   wpm: number
   accuracy: number
   onRestart: () => void
+  /** Titres des certifications nouvellement atteintes */
+  unlocked?: string[]
 }) => {
   return (
     <AnimatePresence>
@@ -49,6 +53,13 @@ export const ResultsModal = ({
                 <div className="text-xl font-bold">{accuracy}%</div>
               </div>
             </div>
+
+            {unlocked.length > 0 && (
+              <Link href="/certifications" className="mb-4 flex items-center gap-2 rounded-lg border border-[#FE277E]/40 bg-[#FE277E]/10 p-3 text-sm text-white">
+                <Award className="text-[#FE277E] shrink-0" size={18} />
+                <span>Certification disponible : <strong>{unlocked.join(', ')}</strong>. Réclamer →</span>
+              </Link>
+            )}
 
             <motion.button
               onClick={onRestart}

@@ -4,9 +4,14 @@ import { motion } from 'framer-motion'
 import { Trophy, Calendar, Clock, Users, Zap, X, Check, Plus, Settings, Eye } from 'lucide-react'
 import { useState } from 'react'
 import Link from 'next/link'
+import { useAuth } from '@/context/AuthContext'
+import { services } from '@/services'
 
 export default function CreateCompetitionPage() {
   const [step, setStep] = useState(1)
+  const { userData } = useAuth()
+  const [error, setError] = useState<string | null>(null)
+  const [created, setCreated] = useState<{ id: string; code?: string } | null>(null)
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -36,11 +41,23 @@ export default function CreateCompetitionPage() {
     }))
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Ici vous ajouteriez la logique pour créer la compétition
-    console.log('Compétition créée:', formData)
-    setStep(3) // Passer à l'étape de confirmation
+    if (!userData) return
+    const r = await services.competitions.create(userData.id, {
+      name: formData.title,
+      description: formData.description,
+      category: formData.category,
+      durationSec: Number(formData.duration),
+      startTime: new Date(`${formData.startDate}T${formData.startTime}`).toISOString(),
+      isPrivate: formData.isPrivate,
+      prize: formData.prize || undefined,
+      maxParticipants: Number(formData.participantsLimit) || undefined,
+    })
+    if (!r.success) return setError(r.error)
+    setError(null)
+    setCreated({ id: r.data.id, code: r.data.code })
+    setStep(3)
   }
 
   return (
@@ -261,6 +278,7 @@ export default function CreateCompetitionPage() {
                 </motion.div>
               )}
 
+              {error && <p className="mb-4 text-sm text-red-300">{error}</p>}
               <div className="flex justify-between">
                 <button
                   onClick={() => setStep(1)}
@@ -296,9 +314,10 @@ export default function CreateCompetitionPage() {
             <p className="text-gray-400 mb-6">
               Votre compétition "{formData.title}" est maintenant active. Les joueurs peuvent commencer à s'inscrire.
             </p>
+            {created?.code && <p className="mb-6 text-gray-300">Code d'invitation : <span className="font-mono text-white">{created.code}</span></p>}
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-md mx-auto">
-              <Link href={`/competition/123`} className="w-full">
+              <Link href={`/competitions/${created?.id}`} className="w-full">
                 <button className="w-full bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-4 rounded-lg transition-colors">
                   Voir la compétition
                 </button>

@@ -3,18 +3,36 @@
 import { motion } from 'framer-motion'
 import { Trophy, Calendar, Users, Zap, Clock, Plus } from 'lucide-react'
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { services } from '@/services'
+import type { TR_Competition } from '@/types/api'
+
+function fmt(ms: number) {
+  const m = Math.max(0, Math.round(ms / 60000))
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60)
+  return d ? `${d}j ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`
+}
 
 export default function CompetitionPage() {
-  const upcomingCompetitions = [
-    { id: 1, title: "Tournoi Hebdomadaire", participants: 124, startsIn: "2h 15m", prize: "500 points" },
-    { id: 2, title: "Défi du Weekend", participants: 87, startsIn: "1j 4h", prize: "Accès Premium" },
-    { id: 3, title: "Battle Mensuelle", participants: 256, startsIn: "5j", prize: "1000 points + Trophée" }
-  ]
+  const { userData } = useAuth()
+  const [all, setAll] = useState<TR_Competition[]>([])
+  const [history, setHistory] = useState<TR_Competition[]>([])
+  useEffect(() => {
+    services.competitions.list().then(setAll)
+    if (userData) services.competitions.historyForUser(userData.id).then(setHistory)
+  }, [userData])
+  const now = Date.now()
 
-  const ongoingCompetitions = [
-    { id: 4, title: "Défi Technologie", participants: 42, timeLeft: "35m", topScore: "128 MPM" },
-    { id: 5, title: "Tournoi Express", participants: 18, timeLeft: "12m", topScore: "112 MPM" }
-  ]
+  const upcomingCompetitions = all.filter((c) => c.status === 'upcoming').map((c) => ({
+    id: c.id, title: c.name, participants: c.participants.length, startsIn: fmt(+c.startTime - now), prize: c.tags?.[0] ?? 'Gloire',
+  }))
+  const ongoingCompetitions = all.filter((c) => c.status === 'in-progress').map((c) => {
+    const sorted = [...c.results].sort((a, b) => b.wpm - a.wpm)
+    const pos = sorted.findIndex((r) => r.userId === userData?.id)
+    return { id: c.id, title: c.name, participants: c.participants.length, timeLeft: fmt(+c.endTime - now), topScore: sorted[0] ? `${sorted[0].wpm} MPM` : '—', position: pos >= 0 ? `#${pos + 1}` : '—' }
+  })
+  const st = userData?.stats
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -99,7 +117,7 @@ export default function CompetitionPage() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-400">Votre position</p>
-                      <p className="text-lg font-bold text-[#FE277E]">#{index + 3}</p>
+                      <p className="text-lg font-bold text-[#FE277E]">{comp.position}</p>
                     </div>
                   </div>
                   
@@ -159,7 +177,7 @@ export default function CompetitionPage() {
                 
                 <Link href={`/competitions/${comp.id}`}>
                   <button className="w-full bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-4 rounded-lg transition-colors">
-                    S'inscrire
+                    Voir / s'inscrire
                   </button>
                 </Link>
               </motion.div>
@@ -177,24 +195,25 @@ export default function CompetitionPage() {
           <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
             <Trophy className="text-yellow-400" size={24} />
             Vos performances
+            <Link href="/competitions/history" className="ml-auto text-sm font-normal text-[#FE277E] hover:underline">Historique</Link>
           </h2>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <div className="bg-black/20 rounded-lg p-4">
               <h3 className="text-sm text-gray-400 mb-1">Compétitions</h3>
-              <p className="text-2xl font-bold">24</p>
+              <p className="text-2xl font-bold">{history.length}</p>
             </div>
             <div className="bg-black/20 rounded-lg p-4">
               <h3 className="text-sm text-gray-400 mb-1">Victoires</h3>
-              <p className="text-2xl font-bold text-[#FE277E]">8</p>
+              <p className="text-2xl font-bold text-[#FE277E]">{st?.competitionsWon ?? 0}</p>
             </div>
             <div className="bg-black/20 rounded-lg p-4">
               <h3 className="text-sm text-gray-400 mb-1">Meilleur score</h3>
-              <p className="text-2xl font-bold">128 MPM</p>
+              <p className="text-2xl font-bold">{st?.bestWpm ?? 0} MPM</p>
             </div>
             <div className="bg-black/20 rounded-lg p-4">
-              <h3 className="text-sm text-gray-400 mb-1">Classement</h3>
-              <p className="text-2xl font-bold">Top 5%</p>
+              <h3 className="text-sm text-gray-400 mb-1">Rang</h3>
+              <p className="text-2xl font-bold">{st?.rank ?? 'Bronze'}</p>
             </div>
           </div>
         </motion.div>
