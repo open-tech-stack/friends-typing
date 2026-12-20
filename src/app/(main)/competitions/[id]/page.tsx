@@ -12,7 +12,7 @@ import { useTyper } from '@/hooks/useTyper'
 import { buildParagraphs, labelFor } from '@/lib/catalog'
 import { STATUS_LABEL, STATUS_STYLE } from '@/lib/competitionUi'
 import { MODE_LABEL } from '@/lib/typing'
-import { services } from '@/services'
+import { POLL_MS, services } from '@/services'
 import type { PublicProfile, TR_Competition } from '@/types/api'
 
 const fmt = (d: Date) => d.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -35,7 +35,8 @@ export default function CompetitionPage() {
     const r = await services.competitions.getById(id)
     if (r.success) setComp(r.data); else setError(r.error)
   }, [id])
-  useEffect(() => { load(); const t = setInterval(() => { load(); setNow(Date.now()) }, 500); return () => clearInterval(t) }, [load])
+  useEffect(() => { load(); const t = setInterval(load, POLL_MS.live); return () => clearInterval(t) }, [load])
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t) }, [])
 
   // Noms des joueurs (profil public)
   useEffect(() => {
@@ -70,7 +71,7 @@ export default function CompetitionPage() {
       last.current = sig
       const r = await services.competitions.progress(me, id, { typed: s.typed, correct: s.correct, errors: s.errors, finished: s.done })
       if (r.success) setComp(r.data)
-    }, 300)
+    }, POLL_MS.send)
     return () => clearInterval(t)
   }, [canType, me, id])
   useEffect(() => {

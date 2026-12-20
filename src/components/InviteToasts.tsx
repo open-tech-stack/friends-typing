@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { labelFor } from '@/lib/catalog'
-import { services } from '@/services'
+import { POLL_MS, services } from '@/services'
 import type { DuelView } from '@/types/api'
 
 /** Notification globale : un autre joueur te défie, où que tu sois dans l'application. */
@@ -20,7 +20,7 @@ export default function InviteToasts() {
     if (!userData) return
     const poll = () => services.duels.incoming(userData.id).then(setList)
     poll()
-    const t = setInterval(poll, 2000)
+    const t = setInterval(poll, POLL_MS.invites)
     return () => clearInterval(t)
   }, [userData])
 

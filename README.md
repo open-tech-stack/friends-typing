@@ -201,3 +201,17 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+## Connexion au backend (typerace-api)
+
+Par défaut l'application tourne en **mode local** (données dans le navigateur). Pour utiliser l'API NestJS :
+
+```bash
+cp .env.example .env.local        # NEXT_PUBLIC_API_URL=http://localhost:4000/api
+npm run dev
+```
+
+- `src/services/index.ts` choisit les services : clients HTTP (`src/services/http/*`) si `NEXT_PUBLIC_API_URL` est défini, implémentation locale sinon.
+- Le jeton JWT renvoyé par `register` / `login` est conservé dans `localStorage` (`ft:token`) et envoyé en `Authorization: Bearer`.
+- Côté backend, `CORS_ORIGINS` doit contenir l'URL du frontend (ex. `http://localhost:3000`).

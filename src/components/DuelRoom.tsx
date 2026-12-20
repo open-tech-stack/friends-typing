@@ -11,7 +11,7 @@ import { useMusic, useMusicSession } from '@/context/MusicContext'
 import { useTyper } from '@/hooks/useTyper'
 import { buildParagraphs, labelFor } from '@/lib/catalog'
 import { MODE_LABEL } from '@/lib/typing'
-import { services } from '@/services'
+import { POLL_MS, services } from '@/services'
 import type { DuelView } from '@/types/api'
 
 const useNow = (ms = 200) => {
@@ -43,7 +43,7 @@ export default function DuelRoom({ id }: { id: string }) {
     const r = await services.duels.getById(id)
     if (r.success) setDuel(r.data); else setError(r.error)
   }, [id])
-  useEffect(() => { load(); const t = setInterval(load, 500); return () => clearInterval(t) }, [load])
+  useEffect(() => { load(); const t = setInterval(load, POLL_MS.live); return () => clearInterval(t) }, [load])
 
   const me = userData?.id
   const slot = duel ? (duel.player1 === me ? 1 : duel.player2 === me ? 2 : 0) : 0
@@ -71,7 +71,7 @@ export default function DuelRoom({ id }: { id: string }) {
       last.current = sig
       const r = await services.duels.progress(duel.id, me!, { typed: s.typed, correct: s.correct, errors: s.errors, finished: s.done })
       if (r.success) setDuel(r.data)
-    }, 300)
+    }, POLL_MS.send)
     return () => clearInterval(t)
   }, [canType, duel?.id, me]) // eslint-disable-line react-hooks/exhaustive-deps
 
