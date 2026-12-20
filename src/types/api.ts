@@ -1,4 +1,4 @@
-import type { CertificationLevelId, TR_Certificate, TR_Competition, TR_Duel, TR_LeaderboardEntry, TR_User } from './users'
+import type { CertificationLevelId, DuelMode, TR_Certificate, TR_CompEntry, TR_Competition, TR_Duel, TR_LeaderboardEntry, TR_User } from './users'
 
 /** Réponse uniforme des services (identique à ce que renverra l'API NestJS). */
 export type Result<T> = { success: true; data: T } | { success: false; error: string }
@@ -10,9 +10,12 @@ export interface RegisterInput {
   email: string
   password: string
   fullName: string
+  /** Optionnel : généré automatiquement s'il est vide. */
+  username?: string
 }
 export interface LoginInput {
-  email: string
+  /** Nom d'utilisateur ou email. */
+  identifier: string
   password: string
 }
 
@@ -26,34 +29,81 @@ export type ProfilePatch = Partial<Pick<TR_User, 'fullName' | 'bio' | 'avatar'>>
 export type PreferencesPatch = Partial<TR_User['preferences']>
 export type PrivacyPatch = Partial<TR_User['privacy']>
 
+export type Lang = 'fr' | 'en'
+
+export interface DuelSettings {
+  textId: string
+  lang: Lang
+  /** 0 = texte complet */
+  paragraphs: number
+  mode: DuelMode
+  /** secondes (mode minuteur) */
+  timeLimit: number
+  musicId?: string
+}
+
+export interface ChallengeInput extends DuelSettings {
+  /** Identifiant, nom d'utilisateur ou code joueur de l'adversaire. */
+  target: string
+}
+
+export interface ProgressInput {
+  typed: number
+  correct: number
+  errors: number
+  finished?: boolean
+}
+
 export interface DuelView extends TR_Duel {
   player1Name: string
   player2Name: string
-  /** Vitesse cible de l'adversaire simulé (MPM) quand il est contrôlé localement. */
-  opponentTargetWpm?: number
+  player1Username: string
+  player2Username: string
+  /** Heure serveur (ms) au moment de la lecture, pour synchroniser le compte à rebours. */
+  serverNow: number
 }
 
-export interface DuelResultInput {
-  wpm: number
-  accuracy: number
-  errors: number
+export interface OnlineUser {
+  id: string
+  username: string
+  playerCode: string
+  fullName: string
+  rank: TR_User['stats']['rank']
+  bestWpm: number
+  /** Joueur simulé (toujours disponible). */
+  simulated: boolean
+}
+
+/** Profil minimal visible par les autres joueurs (jamais d'email). */
+export interface PublicProfile {
+  id: string
+  username: string
+  playerCode: string
+  fullName: string
+  rank: TR_User['stats']['rank']
+  bestWpm: number
+  bestAccuracy: number
 }
 
 export interface CreateCompetitionInput {
   name: string
   description?: string
-  category: string
+  textId: string
+  lang: Lang
+  paragraphs: number
+  mode: DuelMode
   durationSec: number
+  registrationStart: string
+  registrationEnd: string
   startTime: string
+  endTime?: string
   isPrivate: boolean
   prize?: string
   maxParticipants?: number
+  musicId?: string
 }
 
-export interface CompetitionResultInput {
-  wpm: number
-  accuracy: number
-}
+export interface CompetitionProgressInput extends ProgressInput {}
 
 export interface CertificationRequirement {
   wpm: number
@@ -75,4 +125,4 @@ export interface CertificationProgress {
   certificate?: TR_Certificate
 }
 
-export type { TR_Certificate, TR_Competition, TR_Duel, TR_LeaderboardEntry, TR_User }
+export type { DuelMode, TR_CompEntry, TR_Certificate, TR_Competition, TR_Duel, TR_LeaderboardEntry, TR_User }

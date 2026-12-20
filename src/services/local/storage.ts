@@ -34,3 +34,16 @@ export async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
 }
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+/** Code aléatoire lisible (sans 0/O/1/I). */
+export function randomCode(len: number, prefix = ''): string {
+  const bytes = new Uint8Array(len)
+  crypto.getRandomValues(bytes)
+  return prefix + Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('')
+}
+
+export function slugifyUsername(name: string): string {
+  const base = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+  return (base || 'joueur').slice(0, 14)
+}

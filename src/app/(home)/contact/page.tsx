@@ -29,13 +29,13 @@ export default function Contact() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.3, duration: 0.6 }}
           >
-            <form className="space-y-5 bg-white/10 backdrop-blur-md p-6 rounded-xl">
+            <form className="space-y-5 bg-surface-2 backdrop-blur-md p-6 rounded-xl">
               <div>
                 <label htmlFor="name" className="block mb-2 text-sm">Votre nom</label>
                 <input
                   type="text"
                   id="name"
-                  className="w-full bg-white/20 border border-white/30 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FE277E]"
+                  className="w-full bg-surface-3 border border-line-strong rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FE277E]"
                 />
               </div>
               <div>
@@ -43,7 +43,7 @@ export default function Contact() {
                 <input
                   type="email"
                   id="email"
-                  className="w-full bg-white/20 border border-white/30 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FE277E]"
+                  className="w-full bg-surface-3 border border-line-strong rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FE277E]"
                 />
               </div>
               <div>
@@ -51,7 +51,7 @@ export default function Contact() {
                 <textarea
                   id="message"
                   rows={4}
-                  className="w-full bg-white/20 border border-white/30 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FE277E]"
+                  className="w-full bg-surface-3 border border-line-strong rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FE277E]"
                 ></textarea>
               </div>
               <AnimatedButton className="w-full flex items-center justify-center gap-2">
@@ -90,7 +90,7 @@ export default function Contact() {
               compact
             />
             
-            <div className="bg-white/10 backdrop-blur-md rounded-xl p-6 h-full flex items-center">
+            <div className="bg-surface-2 backdrop-blur-md rounded-xl p-6 h-full flex items-center">
               <div>
                 <h3 className="font-medium mb-3">Heures d'ouverture</h3>
                 <p className="text-sm opacity-80">Lundi - Vendredi: 8h - 18h</p>

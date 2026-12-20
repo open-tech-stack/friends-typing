@@ -26,12 +26,12 @@ function Verify() {
   }, [params])
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-12 pt-24 text-white">
+    <div className="container mx-auto max-w-3xl px-4 py-12 pt-24 text-fg">
       <h1 className="mb-2 text-3xl font-bold">Vérifier un certificat</h1>
-      <p className="mb-6 text-gray-400">Saisis le code figurant sur le certificat (ex. FT-7K2M9QX4AB).</p>
+      <p className="mb-6 text-muted">Saisis le code figurant sur le certificat (ex. FT-7K2M9QX4AB).</p>
       <form onSubmit={(e) => { e.preventDefault(); run(code) }} className="mb-8 flex gap-2">
         <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="FT-XXXXXXXXXX"
-          className="flex-1 rounded-lg border border-white/20 bg-transparent px-4 py-3 font-mono outline-none focus:ring-2 focus:ring-[#FE277E]" />
+          className="flex-1 rounded-lg border border-line-strong bg-transparent px-4 py-3 font-mono outline-none focus:ring-2 focus:ring-[#FE277E]" />
         <button className="flex items-center gap-2 rounded-lg bg-[#FE277E] px-4 text-white"><Search size={16} /> Vérifier</button>
       </form>
       {cert && (

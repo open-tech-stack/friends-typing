@@ -64,7 +64,7 @@ export default function ProfilePage() {
           </div>
           <button
             onClick={() => setIsEditing(!isEditing)}
-            className="flex items-center gap-2 bg-white/5 hover:bg-white/10 px-4 py-2 rounded-lg transition-colors"
+            className="flex items-center gap-2 bg-surface hover:bg-surface-2 px-4 py-2 rounded-lg transition-colors"
           >
             <Edit size={18} />
             <span>{isEditing ? 'Annuler' : 'Modifier'}</span>
@@ -79,7 +79,7 @@ export default function ProfilePage() {
             transition={{ delay: 0.2 }}
             className="lg:col-span-1"
           >
-            <div className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm mb-6">
+            <div className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm mb-6">
               <div className="flex flex-col items-center mb-6">
                 <div className="w-24 h-24 bg-[#FE277E]/10 rounded-full flex items-center justify-center mb-4">
                   <User className="text-[#FE277E]" size={36} />
@@ -91,10 +91,13 @@ export default function ProfilePage() {
                     name="name"
                     value={form.name}
                     onChange={handleInputChange}
-                    className="text-xl font-bold text-center bg-white/5 border border-white/10 rounded-lg px-4 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
+                    className="text-xl font-bold text-center bg-surface border border-line rounded-lg px-4 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
                   />
                 ) : (
                   <h2 className="text-xl font-bold">{userData.name}</h2>
+                )}
+                {!isEditing && (
+                  <p className="text-sm text-muted">@{me.username} · <span className="font-mono">{me.playerCode}</span>{me.role !== 'user' && <span className="ml-2 rounded-full bg-brand/15 px-2 py-0.5 text-xs text-brand">{me.role === 'admin' ? 'Admin' : 'Expert'}</span>}</p>
                 )}
                 
                 <span className="bg-[#FE277E]/10 text-[#FE277E] text-sm px-3 py-1 rounded-full">
@@ -104,27 +107,27 @@ export default function ProfilePage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm text-gray-400">Email</label>
-                                      <p className="text-white">{userData.email}</p>
+                  <label className="text-sm text-muted">Email</label>
+                                      <p className="text-fg">{userData.email}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm text-gray-400">Membre depuis</label>
-                  <p className="text-white">{userData.joinDate.toLocaleDateString('fr-FR')}</p>
+                  <label className="text-sm text-muted">Membre depuis</label>
+                  <p className="text-fg">{userData.joinDate.toLocaleDateString('fr-FR')}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm text-gray-400">Bio</label>
+                  <label className="text-sm text-muted">Bio</label>
                   {isEditing ? (
                     <textarea
                       name="bio"
                       value={form.bio}
                       onChange={handleInputChange}
                       rows={3}
-                      className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
+                      className="w-full bg-surface border border-line rounded-lg px-4 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
                     />
                   ) : (
-                    <p className="text-white">{userData.bio}</p>
+                    <p className="text-fg">{userData.bio}</p>
                   )}
                 </div>
               </div>
@@ -144,7 +147,7 @@ export default function ProfilePage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.4 }}
-              className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+              className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
             >
               <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Trophy className="text-yellow-400" size={20} />
@@ -152,15 +155,15 @@ export default function ProfilePage() {
               </h3>
 
               <div className="space-y-3">
-                {certs.length === 0 && <p className="text-sm text-gray-400">Aucun certificat pour l'instant. <Link href="/certifications" className="text-[#FE277E] hover:underline">Voir ma progression</Link></p>}
+                {certs.length === 0 && <p className="text-sm text-muted">Aucun certificat pour l'instant. <Link href="/certifications" className="text-[#FE277E] hover:underline">Voir ma progression</Link></p>}
                 {certs.map((c) => (
-                  <Link key={c.id} href={`/certifications/${c.id}`} className="flex items-center gap-3 p-3 bg-black/20 rounded-lg hover:bg-black/30">
+                  <Link key={c.id} href={`/certifications/${c.id}`} className="flex items-center gap-3 p-3 bg-sunken rounded-lg hover:bg-sunken">
                     <div className="p-2 rounded-full" style={{ background: `linear-gradient(135deg, ${LEVEL_COLORS[c.levelId].from}, ${LEVEL_COLORS[c.levelId].to})` }}>
                       <Award className="text-black" size={16} />
                     </div>
                     <div>
                       <p className="font-medium">{levelById(c.levelId)?.title}</p>
-                      <p className="text-xs text-gray-400">{c.issuedAt.toLocaleDateString('fr-FR')}</p>
+                      <p className="text-xs text-muted">{c.issuedAt.toLocaleDateString('fr-FR')}</p>
                     </div>
                   </Link>
                 ))}
@@ -182,7 +185,7 @@ export default function ProfilePage() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 * index }}
-                  className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+                  className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
                 >
                   <div className="flex items-center gap-3 mb-4">
                     {stat.icon}
@@ -198,12 +201,12 @@ export default function ProfilePage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6 }}
-              className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+              className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
             >
               <h3 className="text-lg font-semibold mb-6">Activités récentes</h3>
               
               <div className="space-y-4">
-                {duels.length === 0 && <p className="text-sm text-gray-400">Aucune activité récente.</p>}
+                {duels.length === 0 && <p className="text-sm text-muted">Aucune activité récente.</p>}
                 {duels.slice(0, 6).map((d) => ({
                   type: 'Duel',
                   result: d.status !== 'completed' ? 'En attente' : d.winner === me.id ? 'Victoire' : 'Défaite',
@@ -216,7 +219,7 @@ export default function ProfilePage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.1 * index }}
-                    className="flex items-center justify-between p-4 bg-black/20 rounded-lg"
+                    className="flex items-center justify-between p-4 bg-sunken rounded-lg"
                   >
                     <div className="flex items-center gap-4">
                       <div className={`p-2 rounded-full ${activity.result.includes('Victoire') || activity.result.includes('Record') ? 'bg-[#FE277E]/10' : 'bg-[#3B556D]/10'}`}>
@@ -237,7 +240,7 @@ export default function ProfilePage() {
                         </p>
                       </div>
                     </div>
-                    <p className="text-sm text-gray-400">
+                    <p className="text-sm text-muted">
                       {activity.date.toLocaleDateString('fr-FR')}
                     </p>
                   </motion.div>

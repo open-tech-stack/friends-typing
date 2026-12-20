@@ -6,7 +6,7 @@ import { Mail, Phone, MapPin } from 'lucide-react'
 export default function Footer() {
   return (
     <motion.footer
-      className="bg-white/5 backdrop-blur-lg border-t border-white/10"
+      className="bg-surface backdrop-blur-lg border-t border-line"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ delay: 0.5 }}
@@ -45,7 +45,7 @@ export default function Footer() {
           </motion.div>
         </div>
 
-        <div className="mt-8 pt-8 border-t border-white/10 text-center text-xs text-white/50">
+        <div className="mt-8 pt-8 border-t border-line text-center text-xs text-muted">
           © {new Date().getFullYear()} FriendsTyping. Tous droits réservés.
         </div>
       </div>

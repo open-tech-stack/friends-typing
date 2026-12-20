@@ -9,6 +9,15 @@ Frontend Next.js **sans aucune dépendance Firebase**. Toutes les données passe
 - `src/services/index.ts` : **unique point de bascule**. Pour brancher le backend NestJS, remplacer ces implémentations par des clients HTTP respectant `contracts.ts`.
 - `src/types/api.ts` : enveloppe `Result<T>` et DTOs d'entrée.
 
+## Fonctionnalités
+
+- Thèmes clair / sombre / système (sans flash, suit l'OS en direct), fond animé adapté au thème.
+- Compte : nom d'utilisateur unique + code joueur unique (`TR-XXXXXX`) ; connexion par nom d'utilisateur ou email.
+- 10 catégories, 60 thèmes en français et en anglais (`src/lib/content`, `src/lib/catalog.ts`), textes longs affichés par paragraphes (1, 2 ou complet).
+- Joueurs en ligne (présence), défis avec choix de catégorie/thème/langue/mode, duels « minuteur » ou « premier à finir ».
+- Compétitions créées par l'admin (`NEXT_PUBLIC_ADMIN_EMAILS`) ou les experts (certification Or/Platine) : dates d'inscription, départ, fin, participants, thème, mode.
+- Musiques d'ambiance générées + musique personnelle (fichier ou lien) pendant les épreuves.
+
 ## Certifications
 
 Quatre niveaux (Bronze, Argent, Or, Platine) définis dans `src/lib/certifications.ts`, débloqués selon la progression : meilleure vitesse, meilleure précision et nombre de tests. Le certificat obtenu a un code public `FT-XXXXXXXXXX` vérifiable sur `/certifications/verify`, et peut être imprimé / exporté en PDF.

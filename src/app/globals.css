@@ -1,26 +1,95 @@
 @import "tailwindcss";
 
+/* Jetons de thème : tout le style passe par ces variables (clair par défaut, sombre via data-theme). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f7fb;
+  --bg-2: #eceff7;
+  --fg: #0f172a;
+  --muted: #5b6577;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-2: rgba(15, 23, 42, 0.06);
+  --surface-3: rgba(15, 23, 42, 0.1);
+  --sunken: rgba(15, 23, 42, 0.05);
+  --line: rgba(15, 23, 42, 0.1);
+  --line-strong: rgba(15, 23, 42, 0.22);
+  --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.18);
+  --blob-a: rgba(254, 39, 126, 0.22);
+  --blob-b: rgba(59, 85, 109, 0.22);
+  --blob-c: rgba(99, 102, 241, 0.16);
+  --nav: rgba(255, 255, 255, 0.78);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #080b13;
+  --bg-2: #0d1220;
+  --fg: #f1f5f9;
+  --muted: #9aa5b8;
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-2: rgba(255, 255, 255, 0.09);
+  --surface-3: rgba(255, 255, 255, 0.16);
+  --sunken: rgba(0, 0, 0, 0.28);
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --blob-a: rgba(254, 39, 126, 0.28);
+  --blob-b: rgba(59, 85, 109, 0.45);
+  --blob-c: rgba(99, 102, 241, 0.25);
+  --nav: rgba(8, 11, 19, 0.72);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-nav: var(--nav);
+  --color-brand: #fe277e;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+html { scroll-behavior: smooth; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Transition douce lors du changement de thème (posée temporairement par ThemeProvider) */
+html.theme-fade, html.theme-fade * , html.theme-fade *::before, html.theme-fade *::after {
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease, box-shadow .35s ease !important;
+}
+
+::selection { background: rgba(254, 39, 126, 0.3); }
+
+/* Fond animé (CSS pur, léger, respecte prefers-reduced-motion) */
+.bg-blob { position: absolute; border-radius: 9999px; filter: blur(80px); will-change: transform; }
+@keyframes drift-a { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(8vw,6vh,0) scale(1.12); } }
+@keyframes drift-b { 0%,100% { transform: translate3d(0,0,0) scale(1.05); } 50% { transform: translate3d(-9vw,-5vh,0) scale(0.92); } }
+@keyframes drift-c { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(5vw,-8vh,0) scale(1.1); } }
+.bg-grid {
+  position: absolute; inset: 0; opacity: .5;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 70%);
+}
+.no-anim .bg-blob { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .bg-blob { animation: none !important; } }
+
+/* Barres de défilement discrètes */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+@media print {
+  body { background: #fff !important; }
+  .print\:hidden { display: none !important; }
 }

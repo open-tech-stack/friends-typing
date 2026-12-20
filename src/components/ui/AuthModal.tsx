@@ -52,10 +52,10 @@ export const AuthModal = ({
             initial={{ scale: 0.8, y: 20 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.8, y: 20 }}
-            className="bg-gradient-to-br from-[#1E1E2E] to-[#2A2A3A] border-2 border-white/10 rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl"
+            className="bg-[var(--bg-2)] text-fg border border-line rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl"
           >
             <div className="flex flex-col items-center text-center gap-4">
-              <div className={`p-4 rounded-full bg-white/5 ${getColor()}`}>
+              <div className={`p-4 rounded-full bg-surface ${getColor()}`}>
                 {getIcon()}
               </div>
 
@@ -64,7 +64,7 @@ export const AuthModal = ({
               </h3>
 
               {message && (
-                <p className="text-gray-300">
+                <p className="text-muted">
                   {message}
                 </p>
               )}

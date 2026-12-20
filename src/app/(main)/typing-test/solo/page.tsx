@@ -1,186 +1,110 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { useAuth } from '@/context/AuthContext'
-import { services } from '@/services'
 import { motion } from 'framer-motion'
-import { typingContent, timerOptions } from '@/lib/data'
-import { Selectors } from '@/components/typing-test/Selectors'
-import { StatsCards } from '@/components/typing-test/StatsCards'
-import { ContentCard } from '@/components/typing-test/ContentCard'
-import { Controls } from '@/components/typing-test/Controls'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { KeyDisplay } from '@/components/typing-test/KeyDisplay'
 import { ResultsModal } from '@/components/typing-test/ResultsModal'
+import { StatsCards } from '@/components/typing-test/StatsCards'
+import { Controls } from '@/components/typing-test/Controls'
+import TextPicker, { type TextChoice } from '@/components/TextPicker'
+import TypingArea from '@/components/TypingArea'
+import { useAuth } from '@/context/AuthContext'
+import { useMusic, useMusicSession } from '@/context/MusicContext'
+import { useTyper } from '@/hooks/useTyper'
+import { buildParagraphs } from '@/lib/catalog'
+import { accuracyOf, wpmOf } from '@/lib/typing'
+import { services } from '@/services'
 
-export default function TypingTestPage() {
-  const [input, setInput] = useState('')
-  const [startTime, setStartTime] = useState<number | null>(null)
-  const [wpm, setWpm] = useState(0)
-  const [accuracy, setAccuracy] = useState(100)
-  const [errors, setErrors] = useState(0)
-  const [timer, setTimer] = useState(60)
-  const [isRunning, setIsRunning] = useState(false)
-  const [completed, setCompleted] = useState(false)
-  const [lastPressedKey, setLastPressedKey] = useState<string | null>(null)
-  const [selectedCategory, setSelectedCategory] = useState('technologie')
-  const [selectedTheme, setSelectedTheme] = useState('ia')
-  const [useTimer, setUseTimer] = useState(true)
-  const [unlocked, setUnlocked] = useState<string[]>([])
+export default function SoloTypingPage() {
   const { userData, refresh } = useAuth()
+  const { keyClick } = useMusic()
+  const [choice, setChoice] = useState<TextChoice>({ textId: 'technologie/ia', lang: 'fr', paragraphs: 0 })
+  const [duration, setDuration] = useState(60) // 0 = sans minuteur
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [now, setNow] = useState(0)
+  const [completed, setCompleted] = useState(false)
+  const [lastKey, setLastKey] = useState<string | null>(null)
+  const [unlocked, setUnlocked] = useState<string[]>([])
+  const [final, setFinal] = useState({ wpm: 0, accuracy: 100, elapsed: 0 })
   const saved = useRef(false)
 
-  const sampleText = typingContent[selectedCategory as keyof typeof typingContent].themes[selectedTheme as keyof typeof typingContent.technologie.themes]
+  // La langue préférée du joueur est appliquée une fois
+  useEffect(() => { if (userData) setChoice((c) => ({ ...c, lang: userData.preferences.language })) }, [userData?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Gestion du minuteur
+  const paragraphs = useMemo(() => buildParagraphs(choice.textId, choice.lang, choice.paragraphs), [choice])
+  const text = useMemo(() => paragraphs.join(' '), [paragraphs])
+
+  const onKey = useCallback((k: string) => {
+    setStartedAt((s) => s ?? Date.now())
+    setLastKey(k === ' ' ? '␣' : k.toUpperCase())
+    setTimeout(() => setLastKey(null), 250)
+    keyClick()
+  }, [keyClick])
+  const { input, reset, correct, errors, done } = useTyper(text, !completed, onKey)
+
+  const running = startedAt !== null && !completed
+  useMusicSession(running)
+
   useEffect(() => {
-    let interval: NodeJS.Timeout
-    
-    if (isRunning && timer > 0 && !completed && useTimer) {
-      interval = setInterval(() => {
-        setTimer(prev => prev - 1)
-      }, 1000)
-    } else if ((useTimer && timer === 0) || (!useTimer && input.length === sampleText.length)) {
-      setIsRunning(false)
-      setCompleted(true)
-    }
-    
-    return () => clearInterval(interval)
-  }, [isRunning, timer, completed, useTimer, input, sampleText])
+    if (!running) return
+    const t = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(t)
+  }, [running])
 
-  // Calcul des statistiques
+  const elapsed = startedAt ? (completed ? final.elapsed : now - startedAt) : 0
+  const left = duration ? Math.max(0, duration - Math.floor(elapsed / 1000)) : 0
+  const liveWpm = startedAt ? wpmOf(correct, Math.max(elapsed, 1000)) : 0
+  const liveAcc = accuracyOf(correct, input.length)
+
+  const finish = useCallback((elapsedMs: number) => {
+    setFinal({ wpm: wpmOf(correct, elapsedMs), accuracy: accuracyOf(correct, input.length), elapsed: elapsedMs })
+    setCompleted(true)
+  }, [correct, input.length])
+
   useEffect(() => {
-    if (input.length > 0 && !startTime) {
-      setStartTime(Date.now())
-      setIsRunning(true)
-    }
+    if (!running) return
+    if (duration && elapsed >= duration * 1000) finish(duration * 1000)
+    else if (done) finish(Date.now() - startedAt!)
+  }, [running, elapsed, duration, done, finish, startedAt])
 
-    if (input.length > 0 && startTime) {
-      const timeElapsed = (Date.now() - startTime) / 60000
-      const words = input.trim().split(/\s+/).length
-      const currentWpm = Math.round(words / timeElapsed)
-      setWpm(currentWpm)
-
-      const correct = input.split('').filter((char, i) => char === sampleText[i]).length
-      const currentAccuracy = Math.round((correct / input.length) * 100)
-      setAccuracy(currentAccuracy)
-      setErrors(input.length - correct)
-    }
-  }, [input, startTime, sampleText])
-
-  const handleRestart = () => {
+  const restart = useCallback(() => {
     saved.current = false
-    setUnlocked([])
-    setInput('')
-    setStartTime(null)
-    setWpm(0)
-    setAccuracy(100)
-    setErrors(0)
-    setTimer(useTimer ? timer : 0)
-    setIsRunning(false)
-    setCompleted(false)
-    setLastPressedKey(null)
-  }
+    setUnlocked([]); reset(); setStartedAt(null); setNow(0); setCompleted(false); setLastKey(null)
+  }, [reset])
 
-  const handleCategoryChange = (category: string) => {
-    setSelectedCategory(category)
-    const firstTheme = Object.keys(typingContent[category as keyof typeof typingContent].themes)[0]
-    setSelectedTheme(firstTheme)
-    handleRestart()
-  }
+  // Un changement de réglage relance l'épreuve
+  useEffect(() => { restart() }, [choice, duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleThemeChange = (theme: string) => {
-    setSelectedTheme(theme)
-    handleRestart()
-  }
-
-  const handleTimerChange = (value: number) => {
-    setTimer(value)
-    setUseTimer(value !== 0)
-    handleRestart()
-  }
-
-  // Enregistre le résultat une seule fois et signale les certifications débloquées
   useEffect(() => {
     if (!completed || saved.current || !userData || input.length === 0) return
     saved.current = true
     ;(async () => {
-      await services.users.recordTest(userData.id, { wpm, accuracy, mode: 'solo' })
+      await services.users.recordTest(userData.id, { wpm: final.wpm, accuracy: final.accuracy, mode: 'solo' })
       const after = await services.certifications.progress(userData.id)
       setUnlocked(after.filter((p) => p.eligible && !p.certificate).map((p) => p.level.title))
       await refresh()
     })()
-  }, [completed, userData, input, wpm, accuracy, refresh])
-
-  // Gestion des touches pressées
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (completed) return
-      
-      if (e.key.length === 1 || e.key === 'Backspace' || e.key === ' ') {
-        if (e.key === 'Backspace') {
-          setInput(prev => prev.slice(0, -1))
-          setLastPressedKey('⌫')
-        } else if (e.key === ' ') {
-          setInput(prev => prev + ' ')
-          setLastPressedKey('␣')
-        } else {
-          setInput(prev => prev + e.key)
-          setLastPressedKey(e.key.toUpperCase())
-        }
-        
-        setTimeout(() => setLastPressedKey(null), 300)
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [completed])
+  }, [completed, userData, input.length, final, refresh])
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="max-w-7xl mx-auto flex flex-col gap-6"
-      >
-        <Selectors
-          selectedCategory={selectedCategory}
-          selectedTheme={selectedTheme}
-          onCategoryChange={handleCategoryChange}
-          onThemeChange={handleThemeChange}
-        />
-
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Colonne gauche - Stats réduites */}
-          <div className="lg:w-1/5 scale-90 origin-left">
-            <StatsCards wpm={wpm} accuracy={accuracy} errors={errors} />
+      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex max-w-7xl flex-col gap-6">
+        <div className="rounded-2xl border border-line bg-surface p-4 shadow-lg backdrop-blur-sm">
+          <TextPicker value={choice} onChange={setChoice} disabled={running} />
+        </div>
+        <div className="flex flex-col gap-6 lg:flex-row">
+          <div className="origin-left lg:w-1/5"><StatsCards wpm={liveWpm} accuracy={liveAcc} errors={errors} /></div>
+          <div className="flex flex-col gap-4 lg:w-3/5">
+            <TypingArea paragraphs={paragraphs} input={input} />
+            {!startedAt && <p className="text-center text-sm text-muted">Commence à taper pour lancer l&apos;épreuve.</p>}
+            <KeyDisplay lastPressedKey={lastKey} />
           </div>
-
-          {/* Colonne centrale - Contenu élargi */}
-          <div className="lg:w-3/5 flex flex-col gap-4">
-            <ContentCard text={sampleText} input={input} />
-            <KeyDisplay lastPressedKey={lastPressedKey} />
-          </div>
-
-          {/* Colonne droite - Contrôles réduits */}
-          <div className="lg:w-1/5 scale-90 origin-right">
-            <Controls 
-              useTimer={useTimer}
-              timer={timer}
-              onTimerChange={handleTimerChange}
-              onRestart={handleRestart}
-            />
+          <div className="origin-right lg:w-1/5">
+            <Controls useTimer={duration > 0} timer={duration ? left : 0} duration={duration} onTimerChange={setDuration} onRestart={restart} />
           </div>
         </div>
       </motion.div>
-
-      <ResultsModal 
-        isOpen={completed}
-        wpm={wpm}
-        accuracy={accuracy}
-        onRestart={handleRestart}
-        unlocked={unlocked}
-      />
+      <ResultsModal isOpen={completed} wpm={final.wpm} accuracy={final.accuracy} onRestart={restart} unlocked={unlocked} />
     </div>
   )
 }

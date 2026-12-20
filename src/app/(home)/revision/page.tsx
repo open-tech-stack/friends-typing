@@ -158,7 +158,7 @@ export default function KeyboardGuide() {
 
         <section className="mb-16">
           <h3 className="text-2xl font-bold mb-6 text-center">Position des Doigts</h3>
-          <div className="bg-white/10 backdrop-blur-md rounded-xl p-6">
+          <div className="bg-surface-2 backdrop-blur-md rounded-xl p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div>
                 <h4 className="text-xl font-semibold mb-4">Disposition standard</h4>
@@ -227,7 +227,7 @@ export default function KeyboardGuide() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6, duration: 0.8 }}
-          className="bg-white/10 backdrop-blur-md rounded-xl p-8 max-w-4xl mx-auto text-center"
+          className="bg-surface-2 backdrop-blur-md rounded-xl p-8 max-w-4xl mx-auto text-center"
         >
           <h3 className="text-2xl font-bold mb-4">Prêt à maîtriser votre clavier ?</h3>
           <p className="mb-6">

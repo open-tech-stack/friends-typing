@@ -19,7 +19,7 @@ export interface Db {
   certificates: TR_Certificate[]
 }
 
-const DB_KEY = 'ft:db:v1'
+const DB_KEY = 'ft:db:v2'
 export const SESSION_KEY = 'ft:session'
 
 let cache: Db | null = null
@@ -49,5 +49,12 @@ export function mutate<T>(fn: (db: Db) => T): T {
 export function publicUser(u: StoredUser): TR_User {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { passwordHash, salt, isBot, botWpm, ...rest } = u
-  return rest
+  return { ...rest, role: roleOf(u) }
+}
+
+/** Admin (propriétaire) ou expert (certification Or / Platine). */
+export function roleOf(u: StoredUser): TR_User['role'] {
+  if (u.role === 'admin') return 'admin'
+  const certs = loadDb().certificates
+  return certs.some((c) => c.userId === u.id && (c.levelId === 'gold' || c.levelId === 'platinum')) ? 'expert' : 'user'
 }

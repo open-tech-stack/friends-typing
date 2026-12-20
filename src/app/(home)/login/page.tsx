@@ -1,6 +1,5 @@
 'use client'
 
-import AnimatedBackground from '@/components/ui/AnimatedBackground'
 import AnimatedButton from '@/components/ui/AnimatedButton'
 import GlassCard from '@/components/ui/GlassCard'
 import { motion } from 'framer-motion'
@@ -13,7 +12,7 @@ import { AuthModal } from '@/components/ui/AuthModal'
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [modal, setModal] = useState<{
@@ -32,7 +31,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!email || !password) {
+    if (!identifier || !password) {
       setModal({
         type: 'error',
         isOpen: true,
@@ -49,7 +48,7 @@ export default function LoginPage() {
       message: ''
     })
 
-    const result = await login({ email, password })
+    const result = await login({ identifier, password })
 
     if (result.success) {
       setModal({
@@ -71,7 +70,6 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden pt-[72px]">
-      <AnimatedBackground />
       <div className="relative z-10 container mx-auto px-4 h-full flex items-center justify-center py-12">
         <AuthModal
           isOpen={modal.isOpen}
@@ -97,7 +95,7 @@ export default function LoginPage() {
               >
                 Connexion
               </motion.h2>
-              <p className="text-muted-foreground">
+              <p className="text-muted">
                 Rejoignez la compétition de dactylographie
               </p>
             </div>
@@ -109,14 +107,15 @@ export default function LoginPage() {
                     <Mail className="h-5 w-5 text-[#3B556D]" />
                   </div>
                   <input
-                    id="email"
-                    name="email"
-                    type="email"
+                    id="identifier"
+                    name="identifier"
+                    type="text"
+                    autoComplete="username"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 bg-transparent border border-[rgba(255,255,255,0.2)] rounded-lg focus:ring-2 focus:ring-[#FE277E] focus:border-transparent outline-none transition-all"
-                    placeholder="Adresse email"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 bg-transparent border border-line-strong rounded-lg focus:ring-2 focus:ring-[#FE277E] focus:border-transparent outline-none transition-all"
+                    placeholder="Nom d'utilisateur ou email"
                   />
                 </div>
 
@@ -131,12 +130,12 @@ export default function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-3 bg-transparent border border-[rgba(255,255,255,0.2)] rounded-lg focus:ring-2 focus:ring-[#FE277E] focus:border-transparent outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-3 bg-transparent border border-line-strong rounded-lg focus:ring-2 focus:ring-[#FE277E] focus:border-transparent outline-none transition-all"
                     placeholder="Mot de passe"
                   />
                   <button
                     type="button"
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted hover:text-fg"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -152,9 +151,9 @@ export default function LoginPage() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-[#FE277E] focus:ring-[#FE277E]"
+                    className="h-4 w-4 rounded border-line-strong text-[#FE277E] focus:ring-[#FE277E]"
                   />
-                  <label htmlFor="remember-me" className="ml-2 block text-sm text-muted-foreground">
+                  <label htmlFor="remember-me" className="ml-2 block text-sm text-muted">
                     Se souvenir de moi
                   </label>
                 </div>
@@ -172,7 +171,7 @@ export default function LoginPage() {
                 Se connecter <ArrowRight size={18} />
               </AnimatedButton>
 
-              <p className="text-center text-sm text-muted-foreground mt-4">
+              <p className="text-center text-sm text-muted mt-4">
                 Pas de compte?{' '}
                 <Link href="/register" className="font-medium text-[#FE277E] hover:underline">
                   Créer un compte

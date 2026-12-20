@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
 import AnimatedButton from '@/components/ui/AnimatedButton'
+import ThemeToggle from '@/components/ui/ThemeToggle'
 import { Menu, X, Home, Info, Mail, Keyboard } from 'lucide-react'
 
 export default function Navbar() {
@@ -12,7 +13,7 @@ export default function Navbar() {
 
   return (
     <motion.header 
-      className="fixed top-0 left-0 right-0 z-50 border-white/5 bg-white/5 backdrop-blur-lg shadow-sm"
+      className="fixed top-0 left-0 right-0 z-50 border-line bg-surface backdrop-blur-lg shadow-sm"
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
@@ -52,6 +53,7 @@ export default function Navbar() {
 
           {/* Bouton connexion */}
           <div className="flex items-center space-x-3">
+            <ThemeToggle className="hidden sm:inline-flex" />
             <Link href="/login" passHref>
               <AnimatedButton variant="outline" size="default" className="text-sm sm:text-base">
                 Connexion
@@ -60,7 +62,7 @@ export default function Navbar() {
             
             {/* Menu mobile */}
             <button 
-              className="md:hidden p-2 text-gray-400 hover:text-white focus:outline-none"
+              className="md:hidden p-2 text-muted hover:text-fg focus:outline-none"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -79,21 +81,21 @@ export default function Navbar() {
           >
             <Link 
               href="/" 
-              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-white/10 flex items-center"
+              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-surface-2 flex items-center"
               onClick={() => setMobileMenuOpen(false)}
             >
               <Home className="mr-2" size={18} /> Accueil
             </Link>
             <Link 
               href="/about" 
-              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-white/10 flex items-center"
+              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-surface-2 flex items-center"
               onClick={() => setMobileMenuOpen(false)}
             >
               <Info className="mr-2" size={18} /> À propos
             </Link>
             <Link 
               href="/contact" 
-              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-white/10 flex items-center"
+              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-surface-2 flex items-center"
               onClick={() => setMobileMenuOpen(false)}
             >
               <Mail className="mr-2" size={18} /> Contact

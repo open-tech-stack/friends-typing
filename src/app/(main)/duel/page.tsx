@@ -1,259 +1,170 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Swords, UserPlus, Search, Zap, Trophy, Clock, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useAuth } from '@/context/AuthContext'
-import { services } from '@/services'
-import type { DuelView, TR_LeaderboardEntry } from '@/types/api'
+import { Check, Copy, Eye, Swords, Trophy, UserPlus, Users, X, Zap } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { labelFor } from '@/lib/catalog'
+import { MODE_LABEL } from '@/lib/typing'
+import { services } from '@/services'
+import type { DuelView, OnlineUser, TR_LeaderboardEntry } from '@/types/api'
+
+const TABS = [['online', 'Joueurs en ligne'], ['live', 'En direct'], ['history', 'Mes duels'], ['ranking', 'Classement']] as const
+type Tab = (typeof TABS)[number][0]
 
 export default function DuelPage() {
-  const [searchTerm, setSearchTerm] = useState('')
-  const [activeTab, setActiveTab] = useState('live')
-
   const { userData } = useAuth()
+  const router = useRouter()
+  const [tab, setTab] = useState<Tab>('online')
+  const [online, setOnline] = useState<OnlineUser[]>([])
   const [live, setLive] = useState<DuelView[]>([])
   const [mine, setMine] = useState<DuelView[]>([])
+  const [incoming, setIncoming] = useState<DuelView[]>([])
   const [board, setBoard] = useState<TR_LeaderboardEntry[]>([])
-  const [tick, setTick] = useState(0)
+  const [copied, setCopied] = useState(false)
+  const [query, setQuery] = useState('')
 
-  useEffect(() => {
-    services.duels.listLive().then(setLive)
-    services.leaderboard.top(5).then(setBoard)
-    if (userData) services.duels.listForUser(userData.id).then(setMine)
+  const load = useCallback(async () => {
+    if (!userData) return
+    const [o, l, m, i, b] = await Promise.all([services.presence.listOnline(userData.id), services.duels.listLive(), services.duels.listForUser(userData.id), services.duels.incoming(userData.id), services.leaderboard.top(10)])
+    setOnline(o); setLive(l); setMine(m); setIncoming(i); setBoard(b)
   }, [userData])
+  useEffect(() => { load(); const t = setInterval(load, 2500); return () => clearInterval(t) }, [load])
 
-  // Les duels en direct sont simulés : on fait avancer les compteurs
-  useEffect(() => {
-    const t = setInterval(() => setTick((x) => x + 1), 1000)
-    return () => clearInterval(t)
-  }, [])
-
-  const liveDuels = live.map((d, i) => ({
-    id: d.id, player1: d.player1Name, player2: d.player2Name,
-    wpm1: d.wpm1 + ((tick + i) % 5), wpm2: d.wpm2 + ((tick * 2 + i) % 5),
-    timeLeft: Math.max(0, d.timeLimit - ((tick + i * 7) % d.timeLimit)),
-  }))
-
-  const recentDuels = mine.filter((d) => d.status === 'completed').map((d) => ({
-    id: d.id, opponent: d.player2Name, result: d.winner === userData?.id ? 'Victoire' : 'Défaite', wpm: d.wpm1, date: d.completedAt ?? d.createdAt,
-  }))
-  const st = userData?.stats
+  if (!userData) return null
+  const st = userData.stats
+  const filtered = online.filter((o) => !query || `${o.username} ${o.fullName} ${o.playerCode}`.toLowerCase().includes(query.toLowerCase()))
+  const copy = async () => { try { await navigator.clipboard.writeText(userData.playerCode); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch {} }
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-6xl mx-auto"
-      >
-        {/* En-tête */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div className="flex items-center gap-3">
-            <Swords className="text-[#FE277E]" size={32} />
-            <h1 className="text-3xl font-bold">Mode Duel</h1>
-          </div>
-          
-          <div className="flex gap-3 w-full md:w-auto">
-            <Link href="/duel/challenge" className="flex-1 md:flex-none">
-              <button className="w-full bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-6 rounded-lg transition-colors flex items-center justify-center gap-2">
-                <UserPlus size={18} />
-                <span>Nouveau duel</span>
-              </button>
-            </Link>
-            
-            <Link href="/duel/random" className="flex-1 md:flex-none">
-              <button className="w-full border border-[#FE277E] text-[#FE277E] hover:bg-[#FE277E]/10 py-2 px-6 rounded-lg transition-colors flex items-center justify-center gap-2">
-                <Search size={18} />
-                <span>Aléatoire</span>
-              </button>
-            </Link>
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <Swords className="text-brand" size={32} />
+          <h1 className="text-3xl font-bold">Duels</h1>
+          <div className="ml-auto flex gap-2">
+            <Link href="/duel/random" className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-white hover:bg-[#E21D6D]"><Zap size={16} />Duel rapide</Link>
+            <Link href="/duel/challenge" className="flex items-center gap-2 rounded-lg border border-brand px-4 py-2 text-brand hover:bg-brand/10"><UserPlus size={16} />Défier un joueur</Link>
           </div>
         </div>
 
-        {/* Onglets */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="flex border-b border-white/10 mb-6"
-        >
-          {['live', 'récent', 'classement'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 py-3 font-medium relative ${activeTab === tab ? 'text-[#FE277E]' : 'text-gray-400 hover:text-white'}`}
-            >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
-              {activeTab === tab && (
-                <motion.div
-                  layoutId="underline"
-                  className="absolute bottom-0 left-0 w-full h-0.5 bg-[#FE277E]"
-                />
-              )}
+        {/* Mon code joueur */}
+        <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-surface p-4 backdrop-blur-sm">
+          <div className="text-sm text-muted">Ton identité de joueur</div>
+          <div className="font-semibold">@{userData.username}</div>
+          <button onClick={copy} className="flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-1.5 font-mono text-sm hover:bg-surface-3" title="Copier le code">
+            {userData.playerCode}{copied ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+          </button>
+          <span className="text-xs text-muted">Partage ton code ou ton nom d&apos;utilisateur : il permet de te défier, jamais d&apos;accéder à ton compte.</span>
+        </div>
+
+        {/* Défis reçus */}
+        {incoming.map((d) => (
+          <motion.div key={d.id} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-brand/40 bg-brand/10 p-4">
+            <Swords className="text-brand" size={20} />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{d.player1Name} (@{d.player1Username}) te défie</p>
+              <p className="text-sm text-muted">{labelFor(d.textId, d.lang).category} · {labelFor(d.textId, d.lang).theme} · {MODE_LABEL[d.mode]}</p>
+            </div>
+            <button onClick={async () => { const r = await services.duels.respond(d.id, userData.id, true); if (r.success) router.push(`/duel/${d.id}`) }} className="flex items-center gap-1 rounded-lg bg-brand px-4 py-2 text-white hover:bg-[#E21D6D]"><Check size={16} />Accepter</button>
+            <button onClick={async () => { await services.duels.respond(d.id, userData.id, false); load() }} className="flex items-center gap-1 rounded-lg border border-line-strong px-4 py-2 hover:bg-surface-2"><X size={16} />Refuser</button>
+          </motion.div>
+        ))}
+
+        <div className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 backdrop-blur-sm">
+          {TABS.map(([id, label]) => (
+            <button key={id} onClick={() => setTab(id)} className={`relative whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${tab === id ? 'text-white' : 'text-muted hover:text-fg'}`}>
+              {tab === id && <motion.span layoutId="duel-tab" className="absolute inset-0 rounded-lg bg-brand" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+              <span className="relative">{label}{id === 'online' ? ` (${online.length})` : ''}</span>
             </button>
           ))}
-        </motion.div>
+        </div>
 
-        {/* Contenu des onglets */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="space-y-8"
-        >
-          {/* Duel en direct */}
-          {activeTab === 'live' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {liveDuels.map((duel, index) => (
-                <motion.div
-                  key={duel.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  whileHover={{ y: -5 }}
-                  className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
-                >
-                  <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-semibold">Duel #{duel.id}</h3>
-                    <div className="flex items-center gap-2 text-sm text-gray-400">
-                      <Clock size={16} />
-                      <span>{duel.timeLeft}s restantes</span>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className={`font-medium ${duel.player1 === 'You' ? 'text-[#FE277E]' : ''}`}>
-                        {duel.player1}
-                      </span>
-                      <span className="font-bold">{duel.wpm1} MPM</span>
-                    </div>
-                    
-                    <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.min((duel.wpm1 / 150) * 100, 100)}%` }}
-                        className="h-full bg-[#FE277E]"
-                      />
-                    </div>
-                    
-                    <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.min((duel.wpm2 / 150) * 100, 100)}%` }}
-                        className="h-full bg-[#3B556D]"
-                      />
-                    </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <span className={`font-medium ${duel.player2 === 'You' ? 'text-[#FE277E]' : ''}`}>
-                        {duel.player2}
-                      </span>
-                      <span className="font-bold">{duel.wpm2} MPM</span>
-                    </div>
-                  </div>
-                  
-                  <Link href={`/duel/${duel.id}`} className="mt-6 block">
-                    <button className="w-full bg-[#3B556D] hover:bg-[#2A3E50] text-white py-2 px-4 rounded-lg transition-colors">
-                      {'Observer'}
-                    </button>
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          )}
-
-          {/* Duel récents */}
-          {activeTab === 'récent' && (
-            <div className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-white/10">
-                    <th className="pb-3 text-left">Adversaire</th>
-                    <th className="pb-3 text-left">Résultat</th>
-                    <th className="pb-3 text-left">Vitesse</th>
-                    <th className="pb-3 text-left">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentDuels.length === 0 && (
-                    <tr><td colSpan={4} className="py-6 text-center text-gray-400">Aucun duel terminé. Lance un duel aléatoire !</td></tr>
-                  )}
-                  {recentDuels.map((duel, index) => (
-                    <motion.tr
-                      key={duel.id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: index * 0.1 }}
-                      className="border-b border-white/10 last:border-0 hover:bg-white/5"
-                    >
-                      <td className="py-4">{duel.opponent}</td>
-                      <td className={`py-4 font-medium ${duel.result === 'Victoire' ? 'text-[#FE277E]' : 'text-red-400'}`}>
-                        {duel.result}
-                      </td>
-                      <td className="py-4">{duel.wpm} MPM</td>
-                      <td className="py-4 text-gray-400">{duel.date.toLocaleDateString('fr-FR')}</td>
-                    </motion.tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {/* Classement */}
-          {activeTab === 'classement' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm">
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Trophy className="text-yellow-400" size={20} />
-                  Classement global
-                </h3>
-                
-                <div className="space-y-3">
-                  {board.map((e) => (
-                    <div key={e.userId} className={`flex items-center justify-between p-3 rounded-lg ${e.userId === userData?.id ? 'bg-[#FE277E]/10' : 'bg-black/20'}`}>
-                      <div className="flex items-center gap-3">
-                        <span className={`w-6 h-6 flex items-center justify-center rounded-full ${e.rank <= 3 ? 'bg-yellow-400/20 text-yellow-400' : 'bg-white/10'}`}>{e.rank}</span>
-                        <span className={e.userId === userData?.id ? 'font-bold text-[#FE277E]' : ''}>{e.userId === userData?.id ? 'Vous' : e.fullName}</span>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            {tab === 'online' && (
+              <div className="rounded-2xl border border-line bg-surface p-5 backdrop-blur-sm">
+                <div className="mb-4 flex items-center gap-3"><Users className="text-brand" size={20} /><h2 className="text-lg font-semibold">Joueurs en ligne</h2>
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher…" className="ml-auto w-40 rounded-lg border border-line bg-transparent px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-brand/50" /></div>
+                <div className="space-y-2">
+                  {filtered.length === 0 && <p className="py-6 text-center text-muted">Aucun joueur ne correspond.</p>}
+                  {filtered.map((o) => (
+                    <div key={o.id} className="flex items-center gap-3 rounded-xl bg-sunken p-3">
+                      <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-brand/15 font-semibold text-brand">{o.fullName[0]}<span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--bg)] bg-green-500" /></span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{o.fullName} {o.simulated && <span className="ml-1 rounded bg-surface-3 px-1.5 py-0.5 text-[10px] text-muted">IA</span>}</p>
+                        <p className="text-xs text-muted">@{o.username} · {o.rank} · {o.bestWpm} MPM max</p>
                       </div>
+                      <Link href={`/duel/challenge?to=${o.username}`} className="rounded-lg bg-brand px-3 py-1.5 text-sm text-white hover:bg-[#E21D6D]">Défier</Link>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {tab === 'live' && (
+              <div className="space-y-3">
+                {live.map((d) => (
+                  <div key={d.id} className="rounded-2xl border border-line bg-surface p-4 backdrop-blur-sm">
+                    <div className="mb-2 flex items-center justify-between text-sm"><span className="font-medium">{d.player1Name} vs {d.player2Name}</span><span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-red-500">● Live</span></div>
+                    {[[d.player1Name, d.progress1], [d.player2Name, d.progress2]].map(([n, p]) => (
+                      <div key={n as string} className="mb-1.5"><div className="mb-0.5 flex justify-between text-xs text-muted"><span>{n}</span><span>{Math.round(((p as number) / d.totalChars) * 100)}%</span></div><div className="h-1.5 rounded-full bg-surface-2"><div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${Math.min(100, ((p as number) / d.totalChars) * 100)}%` }} /></div></div>
+                    ))}
+                    <Link href={`/duel/${d.id}`} className="mt-2 inline-flex items-center gap-1 text-sm text-brand"><Eye size={14} />Observer</Link>
+                  </div>
+                ))}
+              </div>
+            )}
+            {tab === 'history' && (
+              <div className="rounded-2xl border border-line bg-surface p-5 backdrop-blur-sm">
+                {mine.length === 0 && <p className="py-6 text-center text-muted">Aucun duel pour l&apos;instant. Lance un duel rapide !</p>}
+                <div className="space-y-2">
+                  {mine.map((d) => {
+                    const meIs1 = d.player1 === userData.id
+                    const result = d.status === 'completed' ? (!d.winner ? 'Égalité' : d.winner === userData.id ? 'Victoire' : 'Défaite') : { pending: 'En attente', declined: 'Refusé', cancelled: 'Annulé' }[d.status as string] ?? 'En cours'
+                    return (
+                      <Link key={d.id} href={`/duel/${d.id}`} className="flex items-center justify-between rounded-xl bg-sunken p-3 hover:bg-surface-2">
+                        <div><p className="font-medium">vs {meIs1 ? d.player2Name : d.player1Name}</p><p className="text-xs text-muted">{d.createdAt.toLocaleString('fr-FR')} · {MODE_LABEL[d.mode]}</p></div>
+                        <div className="text-right"><p className={`text-sm font-semibold ${result === 'Victoire' ? 'text-green-500' : result === 'Défaite' ? 'text-red-500' : 'text-muted'}`}>{result}</p>{d.status === 'completed' && <p className="text-xs text-muted">{meIs1 ? d.wpm1 : d.wpm2} MPM</p>}</div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            {tab === 'ranking' && (
+              <div className="rounded-2xl border border-line bg-surface p-5 backdrop-blur-sm">
+                <div className="mb-3 flex items-center gap-2"><Trophy className="text-yellow-400" size={20} /><h2 className="text-lg font-semibold">Classement</h2></div>
+                <div className="space-y-2">
+                  {board.map((e) => (
+                    <div key={e.userId} className={`flex items-center justify-between rounded-lg p-3 ${e.userId === userData.id ? 'bg-brand/10' : 'bg-sunken'}`}>
+                      <div className="flex items-center gap-3"><span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${e.rank <= 3 ? 'bg-yellow-400/20 text-yellow-500' : 'bg-surface-2'}`}>{e.rank}</span><span className={e.userId === userData.id ? 'font-bold text-brand' : ''}>{e.userId === userData.id ? 'Toi' : e.fullName}</span></div>
                       <span className="font-bold">{e.wpm} MPM</span>
                     </div>
                   ))}
                 </div>
               </div>
-              
-              <div className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm">
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Zap className="text-[#FE277E]" size={20} />
-                  Vos statistiques
-                </h3>
-                
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span>Victoires</span>
-                    <span className="font-bold">{st?.duelsWon ?? 0}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Défaites</span>
-                    <span className="font-bold">{st?.duelsLost ?? 0}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Meilleur score</span>
-                    <span className="font-bold text-[#FE277E]">{st?.bestWpm ?? 0} MPM</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Précision moyenne</span>
-                    <span className="font-bold">{st?.accuracy ?? 0}%</span>
-                  </div>
-                </div>
-              </div>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-line bg-surface p-5 backdrop-blur-sm">
+              <h3 className="mb-3 font-semibold">Mes statistiques</h3>
+              <dl className="space-y-2 text-sm">
+                {[['Victoires', st.duelsWon], ['Défaites', st.duelsLost], ['Meilleure vitesse', `${st.bestWpm} MPM`], ['Précision moyenne', `${st.accuracy}%`], ['Rang', st.rank]].map(([k, v]) => (
+                  <div key={k as string} className="flex justify-between"><dt className="text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>
+                ))}
+              </dl>
             </div>
-          )}
-        </motion.div>
-      </motion.div>
+            <div className="rounded-2xl border border-line bg-surface p-5 text-sm text-muted backdrop-blur-sm">
+              <p className="mb-1 font-semibold text-fg">Deux modes de duel</p>
+              <p><strong className="text-fg">Minuteur</strong> : celui qui a la meilleure vitesse à la fin du temps gagne.</p>
+              <p className="mt-1"><strong className="text-fg">Premier à finir</strong> : le premier qui termine le texte gagne ; l&apos;autre peut finir pour comparer les scores.</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

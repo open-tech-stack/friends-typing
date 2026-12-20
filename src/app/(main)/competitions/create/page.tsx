@@ -1,337 +1,131 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { Trophy, Calendar, Clock, Users, Zap, X, Check, Plus, Settings, Eye } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Loader2, Lock, Trophy } from 'lucide-react'
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import TextPicker, { type TextChoice } from '@/components/TextPicker'
 import { useAuth } from '@/context/AuthContext'
+import { BUILTIN_TRACKS, useMusic } from '@/context/MusicContext'
 import { services } from '@/services'
+import type { DuelMode, TR_Competition } from '@/types/api'
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+const plus = (h: number) => local(new Date(Date.now() + h * 3_600_000))
+
+const input = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/50'
 
 export default function CreateCompetitionPage() {
-  const [step, setStep] = useState(1)
   const { userData } = useAuth()
+  const { custom } = useMusic()
+  const [allowed, setAllowed] = useState<boolean | null>(null)
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [choice, setChoice] = useState<TextChoice>({ textId: 'technologie/ia', lang: 'fr', paragraphs: 0 })
+  const [mode, setMode] = useState<DuelMode>('timed')
+  const [durationSec, setDurationSec] = useState(120)
+  const [regStart, setRegStart] = useState(plus(0))
+  const [regEnd, setRegEnd] = useState(plus(24))
+  const [start, setStart] = useState(plus(25))
+  const [end, setEnd] = useState('')
+  const [max, setMax] = useState(0)
+  const [prize, setPrize] = useState('')
+  const [isPrivate, setPrivate] = useState(false)
+  const [musicId, setMusicId] = useState('calm-pad')
   const [error, setError] = useState<string | null>(null)
-  const [created, setCreated] = useState<{ id: string; code?: string } | null>(null)
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    category: 'general',
-    duration: 60,
-    startDate: '',
-    startTime: '',
-    isPrivate: false,
-    password: '',
-    prize: '',
-    participantsLimit: 0
-  })
+  const [busy, setBusy] = useState(false)
+  const [created, setCreated] = useState<TR_Competition | null>(null)
 
-  const categories = [
-    { id: 'general', name: 'Général' },
-    { id: 'technology', name: 'Technologie' },
-    { id: 'literature', name: 'Littérature' },
-    { id: 'news', name: 'Actualités' },
-    { id: 'science', name: 'Science' }
-  ]
+  useEffect(() => { if (userData) services.competitions.canCreate(userData.id).then(setAllowed) }, [userData])
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value, type } = e.target as HTMLInputElement
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value
-    }))
+  if (allowed === null) return <div className="flex h-[40vh] items-center justify-center text-muted"><Loader2 className="animate-spin" /></div>
+  if (!allowed) {
+    return (
+      <div className="container mx-auto max-w-xl px-4 py-16 text-center">
+        <Lock className="mx-auto mb-4 text-muted" size={40} />
+        <h1 className="mb-2 text-2xl font-bold">Création réservée</h1>
+        <p className="mb-6 text-muted">Les compétitions sont créées par l&apos;administrateur et par les joueurs experts (certification Or ou Platine).</p>
+        <Link href="/certifications" className="rounded-lg bg-brand px-5 py-2 text-white">Voir ma progression</Link>
+      </div>
+    )
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!userData) return
-    const r = await services.competitions.create(userData.id, {
-      name: formData.title,
-      description: formData.description,
-      category: formData.category,
-      durationSec: Number(formData.duration),
-      startTime: new Date(`${formData.startDate}T${formData.startTime}`).toISOString(),
-      isPrivate: formData.isPrivate,
-      prize: formData.prize || undefined,
-      maxParticipants: Number(formData.participantsLimit) || undefined,
+    setBusy(true)
+    const iso = (v: string) => new Date(v).toISOString()
+    const r = await services.competitions.create(userData!.id, {
+      name, description, ...choice, mode, durationSec: mode === 'timed' ? durationSec : 0, registrationStart: iso(regStart), registrationEnd: iso(regEnd), startTime: iso(start),
+      endTime: end ? iso(end) : undefined, isPrivate, prize: prize || undefined, maxParticipants: max || undefined, musicId,
     })
-    if (!r.success) return setError(r.error)
-    setError(null)
-    setCreated({ id: r.data.id, code: r.data.code })
-    setStep(3)
+    setBusy(false)
+    if (r.success) setCreated(r.data); else setError(r.error)
   }
 
+  if (created) {
+    return (
+      <div className="container mx-auto max-w-xl px-4 py-16 text-center">
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-brand/15"><Check className="text-brand" size={32} /></div>
+        <h1 className="mb-2 text-2xl font-bold">Compétition créée !</h1>
+        <p className="mb-2 text-muted">« {created.name} » ouvrira ses inscriptions le {created.registrationStart.toLocaleString('fr-FR')}.</p>
+        {created.code && <p className="mb-6">Code d&apos;invitation : <span className="font-mono font-semibold">{created.code}</span></p>}
+        <div className="flex justify-center gap-3"><Link href={`/competitions/${created.id}`} className="rounded-lg bg-brand px-5 py-2 text-white">Voir la compétition</Link><Link href="/competitions" className="rounded-lg border border-line-strong px-5 py-2">Toutes les compétitions</Link></div>
+      </div>
+    )
+  }
+
+  const card = 'rounded-2xl border border-line bg-surface p-5 backdrop-blur-sm'
+  const lab = 'block text-xs text-muted'
   return (
-    <div className="container mx-auto px-4 py-8">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-3xl mx-auto"
-      >
-        {/* Étapes */}
-        <div className="flex justify-between items-center mb-8 relative">
-          <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-white/10 -z-10"></div>
-          {[1, 2, 3].map((stepNumber) => (
-            <motion.div
-              key={stepNumber}
-              whileHover={{ scale: 1.05 }}
-              className={`flex flex-col items-center ${step >= stepNumber ? 'text-[#FE277E]' : 'text-gray-400'}`}
-            >
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-2 ${step > stepNumber ? 'bg-green-500/10 text-green-500' : step === stepNumber ? 'bg-[#FE277E]/10' : 'bg-white/10'}`}>
-                {step > stepNumber ? (
-                  <Check size={18} />
-                ) : (
-                  <span className="font-medium">{stepNumber}</span>
-                )}
-              </div>
-              <span className="text-sm">
-                {stepNumber === 1 && 'Détails'}
-                {stepNumber === 2 && 'Paramètres'}
-                {stepNumber === 3 && 'Confirmation'}
-              </span>
-            </motion.div>
+    <form onSubmit={submit} className="container mx-auto max-w-3xl space-y-5 px-4 py-8">
+      <div className="flex items-center gap-3"><Trophy className="text-brand" size={30} /><h1 className="text-3xl font-bold">Créer une compétition</h1></div>
+
+      <section className={card + ' space-y-3'}>
+        <h2 className="font-semibold">Informations</h2>
+        <label className={lab}>Titre<input className={input + ' mt-1'} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex. Tournoi de la rentrée" required /></label>
+        <label className={lab}>Description<textarea className={input + ' mt-1'} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className={lab}>Participants max (0 = illimité)<input type="number" min={0} className={input + ' mt-1'} value={max} onChange={(e) => setMax(Number(e.target.value))} /></label>
+          <label className={lab}>Récompense<input className={input + ' mt-1'} value={prize} onChange={(e) => setPrize(e.target.value)} placeholder="500 points, trophée…" /></label>
+          <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} className="accent-[#FE277E]" />Privée (sur code)</label>
+        </div>
+      </section>
+
+      <section className={card + ' space-y-3'}>
+        <h2 className="font-semibold">Catégorie, thème et langue</h2>
+        <TextPicker value={choice} onChange={setChoice} />
+      </section>
+
+      <section className={card + ' space-y-3'}>
+        <h2 className="font-semibold">Mode</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([['timed', 'Minuteur', 'Classement à la vitesse sur une durée fixe'], ['first-to-finish', 'Premier à finir', "Dès qu'un joueur termine, tout s'arrête ; le rang vient de la progression"]] as const).map(([v, t, d]) => (
+            <button type="button" key={v} onClick={() => setMode(v)} className={`rounded-xl border p-4 text-left transition-all ${mode === v ? 'border-brand bg-brand/10' : 'border-line hover:bg-surface-2'}`}><p className="font-medium">{t}</p><p className="text-sm text-muted">{d}</p></button>
           ))}
         </div>
-
-        {/* En-tête */}
-        <div className="flex items-center gap-3 mb-8">
-          <Trophy className="text-[#FE277E]" size={32} />
-          <h1 className="text-3xl font-bold">Créer une compétition</h1>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {mode === 'timed' && <label className={lab}>Durée de l&apos;épreuve (secondes)<input type="number" min={30} max={1800} className={input + ' mt-1'} value={durationSec} onChange={(e) => setDurationSec(Number(e.target.value))} /></label>}
+          <label className={lab}>Musique de la compétition
+            <select className={input + ' mt-1'} value={musicId} onChange={(e) => setMusicId(e.target.value)}>
+              {BUILTIN_TRACKS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {custom.filter((t) => t.kind === 'url').map((t) => <option key={t.id} value={t.id}>{t.name} (mon lien)</option>)}
+            </select>
+          </label>
         </div>
+      </section>
 
-        {/* Formulaire */}
-        {step === 1 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
-          >
-            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
-              <Trophy className="text-[#FE277E]" size={24} />
-              Détails de la compétition
-            </h2>
+      <section className={card + ' space-y-3'}>
+        <h2 className="font-semibold">Calendrier</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className={lab}>Ouverture des inscriptions<input type="datetime-local" className={input + ' mt-1'} value={regStart} onChange={(e) => setRegStart(e.target.value)} required /></label>
+          <label className={lab}>Fin des inscriptions<input type="datetime-local" className={input + ' mt-1'} value={regEnd} onChange={(e) => setRegEnd(e.target.value)} required /></label>
+          <label className={lab}>Date de début<input type="datetime-local" className={input + ' mt-1'} value={start} onChange={(e) => setStart(e.target.value)} required /></label>
+          <label className={lab}>Date de fin (facultatif)<input type="datetime-local" className={input + ' mt-1'} value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+        </div>
+      </section>
 
-            <div className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium mb-2">Titre de la compétition *</label>
-                <input
-                  type="text"
-                  name="title"
-                  value={formData.title}
-                  onChange={handleChange}
-                  required
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                  placeholder="Ex: Tournoi Hebdomadaire"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Description</label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  rows={3}
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                  placeholder="Décrivez votre compétition..."
-                ></textarea>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Catégorie *</label>
-                <select
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                >
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Durée (secondes) *</label>
-                <input
-                  type="number"
-                  name="duration"
-                  value={formData.duration}
-                  onChange={handleChange}
-                  min="30"
-                  max="300"
-                  required
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                />
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  onClick={() => setStep(2)}
-                  className="bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-6 rounded-lg transition-colors"
-                  disabled={!formData.title}
-                >
-                  Suivant
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {step === 2 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
-          >
-            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
-              <Settings className="text-[#3B556D]" size={24} />
-              Paramètres avancés
-            </h2>
-
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Date de début *</label>
-                  <input
-                    type="date"
-                    name="startDate"
-                    value={formData.startDate}
-                    onChange={handleChange}
-                    required
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">Heure de début *</label>
-                  <input
-                    type="time"
-                    name="startTime"
-                    value={formData.startTime}
-                    onChange={handleChange}
-                    required
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Récompense</label>
-                <input
-                  type="text"
-                  name="prize"
-                  value={formData.prize}
-                  onChange={handleChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                  placeholder="Ex: 500 points, Trophée, etc."
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Limite de participants</label>
-                <input
-                  type="number"
-                  name="participantsLimit"
-                  value={formData.participantsLimit}
-                  onChange={handleChange}
-                  min="0"
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                  placeholder="0 pour illimité"
-                />
-              </div>
-
-              <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id="isPrivate"
-                  name="isPrivate"
-                  checked={formData.isPrivate}
-                  onChange={handleChange}
-                  className="w-5 h-5 bg-white/5 border border-white/10 rounded focus:ring-[#FE277E]"
-                />
-                <label htmlFor="isPrivate" className="text-sm font-medium">
-                  Compétition privée
-                </label>
-              </div>
-
-              {formData.isPrivate && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <label className="block text-sm font-medium mb-2">Mot de passe *</label>
-                  <input
-                    type="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    required
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                    placeholder="Mot de passe d'accès"
-                  />
-                </motion.div>
-              )}
-
-              {error && <p className="mb-4 text-sm text-red-300">{error}</p>}
-              <div className="flex justify-between">
-                <button
-                  onClick={() => setStep(1)}
-                  className="border border-white/10 hover:bg-white/5 text-white py-2 px-6 rounded-lg transition-colors"
-                >
-                  Retour
-                </button>
-                <button
-                  onClick={handleSubmit}
-                  className="bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-6 rounded-lg transition-colors"
-                  disabled={!formData.startDate || !formData.startTime}
-                >
-                  Créer la compétition
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {step === 3 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="bg-white/5 border border-white/10 rounded-xl p-8 text-center backdrop-blur-sm"
-          >
-            <div className="bg-[#FE277E]/10 border border-[#FE277E]/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
-              <Check className="text-[#FE277E]" size={32} />
-            </div>
-            
-            <h2 className="text-2xl font-bold mb-4">Compétition créée avec succès !</h2>
-            
-            <p className="text-gray-400 mb-6">
-              Votre compétition "{formData.title}" est maintenant active. Les joueurs peuvent commencer à s'inscrire.
-            </p>
-            {created?.code && <p className="mb-6 text-gray-300">Code d'invitation : <span className="font-mono text-white">{created.code}</span></p>}
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-md mx-auto">
-              <Link href={`/competitions/${created?.id}`} className="w-full">
-                <button className="w-full bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-4 rounded-lg transition-colors">
-                  Voir la compétition
-                </button>
-              </Link>
-              
-              <Link href="/competitions/create" className="w-full">
-                <button className="w-full border border-white/10 hover:bg-white/5 text-white py-2 px-4 rounded-lg transition-colors">
-                  Créer une nouvelle
-                </button>
-              </Link>
-            </div>
-          </motion.div>
-        )}
-      </motion.div>
-    </div>
+      {error && <p className="text-sm text-red-500">{error}</p>}
+      <button disabled={busy} className="w-full rounded-xl bg-brand py-3 font-semibold text-white hover:bg-[#E21D6D] disabled:opacity-50">{busy ? 'Création…' : 'Créer la compétition'}</button>
+    </form>
   )
 }

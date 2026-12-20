@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { services } from '@/services'
+import { useTheme } from '@/context/ThemeContext'
 import type { PreferencesPatch, PrivacyPatch } from '@/types/api'
 
 const THEMES = [['clair', 'light'], ['sombre', 'dark'], ['système', 'system']] as const
@@ -16,7 +17,7 @@ export default function SettingsPage() {
   const router = useRouter()
   const { userData, refresh, logout } = useAuth()
   const [saved, setSaved] = useState(false)
-  const theme = userData?.preferences.theme ?? 'dark'
+  const { mode: theme, setMode, setAnimations } = useTheme()
   const keyboardLayout = userData?.preferences.keyboardLayout ?? 'azerty'
 
   const savePrefs = async (patch: PreferencesPatch) => {
@@ -73,38 +74,38 @@ export default function SettingsPage() {
             transition={{ delay: 0.2 }}
             className="lg:col-span-1"
           >
-            <nav className="bg-white/5 border border-white/10 rounded-xl p-2 backdrop-blur-sm">
+            <nav className="bg-surface border border-line rounded-xl p-2 backdrop-blur-sm">
               <button
                 onClick={() => setActiveTab('appearance')}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'appearance' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-white/5'}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'appearance' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-surface-2'}`}
               >
                 <Palette size={18} />
                 <span>Apparence</span>
               </button>
               <button
                 onClick={() => setActiveTab('keyboard')}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'keyboard' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-white/5'}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'keyboard' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-surface-2'}`}
               >
                 <Keyboard size={18} />
                 <span>Clavier</span>
               </button>
               <button
                 onClick={() => setActiveTab('notifications')}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'notifications' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-white/5'}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'notifications' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-surface-2'}`}
               >
                 <Bell size={18} />
                 <span>Notifications</span>
               </button>
               <button
                 onClick={() => setActiveTab('privacy')}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'privacy' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-white/5'}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'privacy' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-surface-2'}`}
               >
                 <Shield size={18} />
                 <span>Confidentialité</span>
               </button>
               <button
                 onClick={() => setActiveTab('account')}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'account' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-white/5'}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'account' ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:bg-surface-2'}`}
               >
                 <Mail size={18} />
                 <span>Compte</span>
@@ -124,7 +125,7 @@ export default function SettingsPage() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+                className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
               >
                 <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
                   <Palette className="text-[#FE277E]" size={24} />
@@ -138,8 +139,8 @@ export default function SettingsPage() {
                       {THEMES.map(([option, value]) => (
                         <button
                           key={option}
-                          onClick={() => savePrefs({ theme: value })}
-                          className={`py-3 rounded-lg transition-colors ${theme === value ? 'bg-[#FE277E] text-white' : 'bg-white/5 hover:bg-white/10'}`}
+                          onClick={() => { setMode(value); void savePrefs({ theme: value }) }}
+                          className={`py-3 rounded-lg transition-colors ${theme === value ? 'bg-[#FE277E] text-white' : 'bg-surface hover:bg-surface-2'}`}
                         >
                           {option.charAt(0).toUpperCase() + option.slice(1)}
                         </button>
@@ -151,8 +152,8 @@ export default function SettingsPage() {
                     <h3 className="text-lg font-medium mb-3">Animations</h3>
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" checked={userData?.preferences.enableAnimations ?? true} onChange={(e) => savePrefs({ enableAnimations: e.target.checked })} />
-                        <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
+                        <input type="checkbox" className="sr-only peer" checked={userData?.preferences.enableAnimations ?? true} onChange={(e) => { setAnimations(e.target.checked); void savePrefs({ enableAnimations: e.target.checked }) }} />
+                        <div className="relative w-11 h-6 bg-surface-2 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
                         <span>Activer les animations</span>
                       </label>
                     </div>
@@ -166,7 +167,7 @@ export default function SettingsPage() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+                className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
               >
                 <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
                   <Keyboard className="text-[#FE277E]" size={24} />
@@ -181,7 +182,7 @@ export default function SettingsPage() {
                         <button
                           key={layout}
                           onClick={() => savePrefs({ keyboardLayout: layout as PreferencesPatch['keyboardLayout'] })}
-                          className={`py-3 rounded-lg transition-colors ${keyboardLayout === layout ? 'bg-[#FE277E] text-white' : 'bg-white/5 hover:bg-white/10'}`}
+                          className={`py-3 rounded-lg transition-colors ${keyboardLayout === layout ? 'bg-[#FE277E] text-white' : 'bg-surface hover:bg-surface-2'}`}
                         >
                           {layout.toUpperCase()}
                         </button>
@@ -190,22 +191,21 @@ export default function SettingsPage() {
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-medium mb-3">Visualisation clavier</h3>
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" defaultChecked />
-                        <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
-                        <span>Afficher pendant les tests</span>
-                      </label>
+                    <h3 className="text-lg font-medium mb-3">Langue des textes de frappe</h3>
+                    <div className="grid grid-cols-2 gap-3 max-w-sm">
+                      {([['fr', 'Français'], ['en', 'English']] as const).map(([v, l]) => (
+                        <button key={v} onClick={() => savePrefs({ language: v })} className={`py-3 rounded-lg transition-colors ${userData?.preferences.language === v ? 'bg-[#FE277E] text-white' : 'bg-surface hover:bg-surface-2'}`}>{l}</button>
+                      ))}
                     </div>
+                    <p className="mt-2 text-sm text-muted">Les 60 thèmes existent dans les deux langues ; tu peux aussi changer la langue à chaque partie.</p>
                   </div>
 
                   <div>
                     <h3 className="text-lg font-medium mb-3">Sons clavier</h3>
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" defaultChecked />
-                        <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
+                        <input type="checkbox" className="sr-only peer" checked={userData?.preferences.keyboardSounds ?? false} onChange={(e) => savePrefs({ keyboardSounds: e.target.checked })} />
+                        <div className="relative w-11 h-6 bg-surface-2 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
                         <span>Activer les sons de frappe</span>
                       </label>
                     </div>
@@ -219,7 +219,7 @@ export default function SettingsPage() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+                className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
               >
                 <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
                   <Bell className="text-[#FE277E]" size={24} />
@@ -231,7 +231,7 @@ export default function SettingsPage() {
                     <h3 className="text-lg font-medium mb-4">Types de notifications</h3>
                     <div className="space-y-3">
                       {Object.entries(notifications).map(([key, value]) => (
-                        <div key={key} className="flex items-center justify-between p-4 bg-black/20 rounded-lg">
+                        <div key={key} className="flex items-center justify-between p-4 bg-sunken rounded-lg">
                           <div>
                             <p className="font-medium">
                               {key === 'email' && 'Emails'}
@@ -239,7 +239,7 @@ export default function SettingsPage() {
                               {key === 'challenges' && 'Défis'}
                               {key === 'competitions' && 'Compétitions'}
                             </p>
-                            <p className="text-sm text-gray-400">
+                            <p className="text-sm text-muted">
                               {key === 'email' && 'Recevoir des notifications par email'}
                               {key === 'sounds' && 'Jouer des sons pour les notifications'}
                               {key === 'challenges' && 'Notifications pour les nouveaux défis'}
@@ -253,7 +253,7 @@ export default function SettingsPage() {
                               onChange={() => handleNotificationChange(key)}
                               className="sr-only peer"
                             />
-                            <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
+                            <div className="w-11 h-6 bg-surface-2 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
                           </label>
                         </div>
                       ))}
@@ -268,7 +268,7 @@ export default function SettingsPage() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+                className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
               >
                 <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
                   <Shield className="text-[#FE277E]" size={24} />
@@ -283,7 +283,7 @@ export default function SettingsPage() {
                         <button
                           key={option}
                           onClick={() => savePrivacy({ profileVisibility: value })}
-                          className={`py-3 rounded-lg transition-colors ${userData?.privacy.profileVisibility === value ? 'bg-[#FE277E] text-white' : 'bg-white/5 hover:bg-white/10'}`}
+                          className={`py-3 rounded-lg transition-colors ${userData?.privacy.profileVisibility === value ? 'bg-[#FE277E] text-white' : 'bg-surface hover:bg-surface-2'}`}
                         >
                           {option.charAt(0).toUpperCase() + option.slice(1)}
                         </button>
@@ -296,7 +296,7 @@ export default function SettingsPage() {
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" className="sr-only peer" checked={userData?.privacy.saveHistory ?? true} onChange={(e) => savePrivacy({ saveHistory: e.target.checked })} />
-                        <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
+                        <div className="relative w-11 h-6 bg-surface-2 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE277E]"></div>
                         <span>Enregistrer mes résultats</span>
                       </label>
                     </div>
@@ -311,7 +311,7 @@ export default function SettingsPage() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+                className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
               >
                 <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
                   <Mail className="text-[#FE277E]" size={24} />
@@ -326,14 +326,14 @@ export default function SettingsPage() {
                         type="email"
                         readOnly
                         value={userData?.email ?? ''}
-                        className="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-gray-300"
+                        className="flex-1 bg-surface border border-line rounded-lg px-4 py-3 text-muted"
                       />
                     </div>
                   </div>
 
                   <div>
                     <h3 className="text-lg font-medium mb-3">Suppression du compte</h3>
-                    <p className="text-gray-400 mb-4">
+                    <p className="text-muted mb-4">
                       La suppression de votre compte est permanente. Toutes vos données seront effacées et ne pourront pas être récupérées.
                     </p>
                     <button onClick={deleteAccount} className="text-red-400 hover:text-red-300 border border-red-400/30 hover:border-red-300/30 py-3 px-6 rounded-lg transition-colors">

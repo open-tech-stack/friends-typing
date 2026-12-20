@@ -71,16 +71,16 @@ export default function DashboardPage() {
 
       {cert && (
         <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mb-12">
-          <Link href="/certifications" className="block bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm hover:border-[#FE277E]/40 transition-colors">
+          <Link href="/certifications" className="block bg-surface border border-line rounded-xl p-6 backdrop-blur-sm hover:border-[#FE277E]/40 transition-colors">
             <div className="flex items-center gap-3 mb-3">
               <Award className="text-[#FE277E]" size={24} />
               <h3 className="text-xl font-semibold">Certification : {cert.level.title}</h3>
               <span className="ml-auto text-xs px-2 py-1 rounded-full text-black font-medium" style={{ background: `linear-gradient(90deg, ${LEVEL_COLORS[cert.level.id].from}, ${LEVEL_COLORS[cert.level.id].to})` }}>{LEVEL_COLORS[cert.level.id].label}</span>
             </div>
-            <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+            <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
               <div className="h-full bg-[#FE277E] transition-all" style={{ width: `${cert.percent}%` }} />
             </div>
-            <p className="text-sm text-gray-400 mt-2">
+            <p className="text-sm text-muted mt-2">
               {cert.certificate ? 'Certificat obtenu.' : cert.eligible ? 'Conditions remplies : réclame ton certificat !' : `${cert.percent} % de progression vers ce niveau`}
             </p>
           </Link>
@@ -99,13 +99,13 @@ export default function DashboardPage() {
           {/* Carte Solo */}
           <motion.div 
             whileHover={{ y: -5 }}
-            className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+            className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
           >
             <div className="flex items-center mb-4">
               <Clock className="text-[#3B556D] mr-3" size={24} />
               <h3 className="text-xl font-semibold">Solo</h3>
             </div>
-            <p className="text-gray-400 mb-6">Entraînez-vous seul avec ou sans minuteur</p>
+            <p className="text-muted mb-6">Entraînez-vous seul avec ou sans minuteur</p>
             <Link href="/typing-test/solo">
               <button className="w-full bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-4 rounded-lg transition-colors">
                 Commencer
@@ -116,13 +116,13 @@ export default function DashboardPage() {
           {/* Carte Duel */}
           <motion.div 
             whileHover={{ y: -5 }}
-            className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+            className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
           >
             <div className="flex items-center mb-4">
               <Swords className="text-[#FE277E] mr-3" size={24} />
               <h3 className="text-xl font-semibold">Duel</h3>
             </div>
-            <p className="text-gray-400 mb-4">Défiez un ami par email ou trouvez un adversaire</p>
+            <p className="text-muted mb-4">Défiez un ami par email ou trouvez un adversaire</p>
             <div className="flex space-x-3">
               <Link href="/duel/challenge" className="flex-1">
                 <button className="w-full bg-[#3B556D] hover:bg-[#2A3E50] text-white py-2 px-4 rounded-lg transition-colors text-sm">
@@ -140,13 +140,13 @@ export default function DashboardPage() {
           {/* Carte Compétition */}
           <motion.div 
             whileHover={{ y: -5 }}
-            className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm md:col-span-2"
+            className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm md:col-span-2"
           >
             <div className="flex items-center mb-4">
               <Trophy className="text-[#FE277E] mr-3" size={24} />
               <h3 className="text-xl font-semibold">Compétition</h3>
             </div>
-            <p className="text-gray-400 mb-4">Participez ou créez une compétition de groupe</p>
+            <p className="text-muted mb-4">Participez ou créez une compétition de groupe</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Link href="/competitions/join">
                 <button className="w-full bg-[#3B556D] hover:bg-[#2A3E50] text-white py-2 px-4 rounded-lg transition-colors text-sm">
@@ -159,7 +159,7 @@ export default function DashboardPage() {
                 </button>
               </Link>
               <Link href="/competitions/history">
-                <button className="w-full flex items-center justify-center gap-2 text-gray-400 hover:text-[#FE277E] py-2 px-4 rounded-lg transition-colors text-sm">
+                <button className="w-full flex items-center justify-center gap-2 text-muted hover:text-[#FE277E] py-2 px-4 rounded-lg transition-colors text-sm">
                   <History size={16} /> Historique
                 </button>
               </Link>

@@ -40,15 +40,15 @@ export default function JoinCompetitionsPage() {
 
         <div className="mb-8 grid gap-4 md:grid-cols-2">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={18} />
             <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Rechercher une compétition..."
-              className="w-full bg-white/5 border border-white/10 rounded-lg pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50" />
+              className="w-full bg-surface border border-line rounded-lg pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50" />
           </div>
           <form onSubmit={(e) => { e.preventDefault(); join(code) }} className="flex gap-2">
             <div className="relative flex-1">
-              <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+              <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={18} />
               <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Code d'invitation"
-                className="w-full bg-white/5 border border-white/10 rounded-lg pl-10 pr-4 py-3 font-mono focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50" />
+                className="w-full bg-surface border border-line rounded-lg pl-10 pr-4 py-3 font-mono focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50" />
             </div>
             <button className="rounded-lg bg-[#3B556D] px-4 text-white hover:bg-[#2A3E50]">Entrer</button>
           </form>
@@ -56,12 +56,12 @@ export default function JoinCompetitionsPage() {
         {error && <p className="mb-4 text-sm text-red-300">{error}</p>}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.length === 0 && <p className="text-gray-400">Aucune compétition ne correspond.</p>}
+          {filtered.length === 0 && <p className="text-muted">Aucune compétition ne correspond.</p>}
           {filtered.map((c, i) => {
             const joined = !!userData && c.participants.includes(userData.id)
             return (
               <motion.div key={c.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i }} whileHover={{ y: -5 }}
-                className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm">
+                className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm">
                 <div className="flex justify-between items-start mb-4">
                   <h3 className="text-xl font-semibold">{c.name}</h3>
                   <span className="bg-[#FE277E]/10 text-[#FE277E] text-xs px-2 py-1 rounded-full">{c.categories?.[0] ?? 'Général'}</span>

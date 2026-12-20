@@ -1,212 +1,107 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Swords, UserPlus, Mail, Clock, Zap, Trophy } from 'lucide-react'
-import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { Check, Loader2, Search, Swords, UserPlus } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useEffect, useState } from 'react'
+import TextPicker, { type TextChoice } from '@/components/TextPicker'
 import { useAuth } from '@/context/AuthContext'
+import { BUILTIN_TRACKS, useMusic } from '@/context/MusicContext'
 import { services } from '@/services'
-import type { DuelView } from '@/types/api'
+import type { DuelMode, OnlineUser, PublicProfile } from '@/types/api'
 
-export default function DuelPage() {
-  const [email, setEmail] = useState('')
-  const [isChallengeSent, setIsChallengeSent] = useState(false)
-  const [selectedTime, setSelectedTime] = useState(60)
-
+function Challenge() {
   const { userData } = useAuth()
+  const router = useRouter()
+  const params = useSearchParams()
+  const { custom } = useMusic()
+  const [online, setOnline] = useState<OnlineUser[]>([])
+  const [handle, setHandle] = useState(params.get('to') ?? '')
+  const [target, setTarget] = useState<PublicProfile | null>(null)
+  const [choice, setChoice] = useState<TextChoice>({ textId: 'technologie/ia', lang: 'fr', paragraphs: 0 })
+  const [mode, setMode] = useState<DuelMode>('timed')
+  const [timeLimit, setTimeLimit] = useState(60)
+  const [musicId, setMusicId] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [duelId, setDuelId] = useState<string | null>(null)
-  const [position, setPosition] = useState(0)
-  const [pending, setPending] = useState<DuelView[]>([])
-  useEffect(() => {
-    if (userData) services.leaderboard.positionOf(userData.id).then(setPosition)
-    if (userData) services.duels.listForUser(userData.id).then((l) => setPending(l.filter((d) => d.status === 'pending')))
-  }, [userData, isChallengeSent])
+  const [busy, setBusy] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!userData) return
-    const r = await services.duels.challengeByEmail(userData.id, email, selectedTime)
-    if (!r.success) return setError(r.error)
-    setError(null)
-    setDuelId(r.data.id)
-    setIsChallengeSent(true)
+  useEffect(() => { if (userData) { services.presence.listOnline(userData.id).then(setOnline); setChoice((c) => ({ ...c, lang: userData.preferences.language })) } }, [userData?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Résolution du joueur visé (nom d'utilisateur ou code)
+  useEffect(() => {
+    const h = handle.trim()
+    if (h.length < 3) { setTarget(null); return }
+    let cancel = false
+    services.users.findByHandle(h).then((r) => { if (!cancel) setTarget(r.success && r.data.id !== userData?.id ? r.data : null) })
+    return () => { cancel = true }
+  }, [handle, userData?.id])
+
+  const send = async () => {
+    if (!userData || !target) return
+    setBusy(true)
+    const r = await services.duels.challenge(userData.id, { target: target.id, ...choice, mode, timeLimit, musicId: musicId || undefined })
+    setBusy(false)
+    if (r.success) router.push(`/duel/${r.data.id}`); else setError(r.error)
   }
 
+  const card = 'rounded-2xl border border-line bg-surface p-5 backdrop-blur-sm'
   return (
     <div className="container mx-auto px-4 py-8">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-3xl mx-auto"
-      >
-        <div className="flex items-center gap-3 mb-8">
-          <Swords className="text-[#FE277E]" size={32} />
-          <h1 className="text-3xl font-bold">Défier un adversaire</h1>
-        </div>
+      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-4xl space-y-5">
+        <div className="flex items-center gap-3"><Swords className="text-brand" size={30} /><h1 className="text-3xl font-bold">Défier un joueur</h1></div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="grid grid-cols-1 md:grid-cols-2 gap-8"
-        >
-          {/* Formulaire de défi */}
-          <motion.div
-            whileHover={{ y: -5 }}
-            className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
-          >
-            <div className="flex items-center gap-3 mb-6">
-              <Mail className="text-[#FE277E]" size={24} />
-              <h2 className="text-xl font-semibold">Par email</h2>
-            </div>
+        <section className={card}>
+          <h2 className="mb-3 font-semibold">1. Choisis ton adversaire</h2>
+          <div className="relative mb-3">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={16} />
+            <input value={handle} onChange={(e) => { setHandle(e.target.value); setError(null) }} placeholder="Nom d'utilisateur ou code joueur (ex. marie ou TR-4K9X2M)" className="w-full rounded-lg border border-line-strong bg-transparent py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-brand/50" />
+          </div>
+          {target ? (
+            <p className="mb-3 flex items-center gap-2 rounded-lg bg-green-500/10 px-3 py-2 text-sm text-green-600 dark:text-green-400"><Check size={16} />{target.fullName} (@{target.username}) · {target.rank} · {target.bestWpm} MPM max</p>
+          ) : handle.trim().length >= 3 && <p className="mb-3 text-sm text-muted">Aucun joueur trouvé pour « {handle} ».</p>}
+          <p className="mb-2 text-xs text-muted">Joueurs en ligne</p>
+          <div className="flex flex-wrap gap-2">
+            {online.map((o) => <button key={o.id} onClick={() => setHandle(o.username)} className={`rounded-full border px-3 py-1 text-sm transition-colors ${target?.id === o.id ? 'border-brand bg-brand/15 text-brand' : 'border-line hover:bg-surface-2'}`}>{o.fullName}</button>)}
+          </div>
+        </section>
 
-            {!isChallengeSent ? (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Email de l'adversaire</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50"
-                    placeholder="adversaire@exemple.com"
-                  />
-                </div>
+        <section className={card}>
+          <h2 className="mb-3 font-semibold">2. Catégorie et thème <span className="text-xs font-normal text-muted">(c&apos;est toi qui choisis)</span></h2>
+          <TextPicker value={choice} onChange={setChoice} />
+        </section>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2">Durée du duel</label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[30, 60, 120].map((time) => (
-                      <button
-                        key={time}
-                        type="button"
-                        onClick={() => setSelectedTime(time)}
-                        className={`py-2 rounded-lg transition-colors ${selectedTime === time ? 'bg-[#FE277E] text-white' : 'bg-white/5 hover:bg-white/10'}`}
-                      >
-                        {time}s
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {error && <p className="text-sm text-red-300">{error}</p>}
-                <button
-                  type="submit"
-                  className="w-full bg-[#FE277E] hover:bg-[#E21D6D] text-white py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
-                >
-                  <UserPlus size={18} />
-                  Envoyer le défi
-                </button>
-              </form>
-            ) : (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="text-center p-6"
-              >
-                <div className="bg-[#FE277E]/10 border border-[#FE277E]/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                  <Mail className="text-[#FE277E]" size={24} />
-                </div>
-                <h3 className="text-xl font-bold mb-2">Défi créé !</h3>
-                <p className="text-gray-400 mb-4">
-                  Le défi pour <span className="text-white">{email}</span> est enregistré. L'envoi d'email sera actif avec le backend ; en attendant, joue ta manche.
-                </p>
-                {duelId && (
-                  <Link href={`/duel/${duelId}`} className="inline-block mb-4 rounded-lg bg-[#FE277E] px-4 py-2 text-white hover:bg-[#E21D6D]">
-                    Jouer ma manche
-                  </Link>
-                )}<br />
-                <button
-                  onClick={() => setIsChallengeSent(false)}
-                  className="text-[#FE277E] hover:text-[#E21D6D] underline transition-colors"
-                >
-                  Envoyer un nouveau défi
-                </button>
-              </motion.div>
+        <section className={card}>
+          <h2 className="mb-3 font-semibold">3. Règles</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([['timed', 'Minuteur', 'Meilleure vitesse à la fin du temps'], ['first-to-finish', 'Premier à finir', 'Le premier qui termine le texte gagne']] as const).map(([v, t, d]) => (
+              <button key={v} onClick={() => setMode(v)} className={`rounded-xl border p-4 text-left transition-all ${mode === v ? 'border-brand bg-brand/10' : 'border-line hover:bg-surface-2'}`}><p className="font-medium">{t}</p><p className="text-sm text-muted">{d}</p></button>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {mode === 'timed' && (
+              <label className="block text-xs text-muted">Durée
+                <select value={timeLimit} onChange={(e) => setTimeLimit(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm">{[30, 60, 90, 120, 180].map((s) => <option key={s} value={s}>{s} secondes</option>)}</select>
+              </label>
             )}
-          </motion.div>
-
-          {/* Duel en attente */}
-          <motion.div
-            whileHover={{ y: -5 }}
-            className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
-          >
-            <div className="flex items-center gap-3 mb-6">
-              <Clock className="text-[#3B556D]" size={24} />
-              <h2 className="text-xl font-semibold">Duel en attente</h2>
-            </div>
-
-            <div className="space-y-4">
-              {pending.length === 0 && <p className="text-sm text-gray-400">Aucun défi en attente.</p>}
-              {pending.map((d) => (
-                <Link key={d.id} href={`/duel/${d.id}`} className="flex items-center justify-between p-4 bg-white/5 rounded-lg hover:bg-white/10">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#FE277E]/10 rounded-full flex items-center justify-center">
-                      <UserPlus className="text-[#FE277E]" size={16} />
-                    </div>
-                    <span>{d.player2Name}</span>
-                  </div>
-                  <span className="text-sm text-gray-400">{d.createdAt.toLocaleDateString('fr-FR')}</span>
-                </Link>
-              ))}
-            </div>
-
-            <Link href="/duel" className="mt-6 block w-full text-center border border-[#3B556D] text-[#3B556D] hover:bg-[#3B556D]/10 py-2 px-4 rounded-lg transition-colors">
-              Voir tous les duels
-            </Link>
-          </motion.div>
-        </motion.div>
-
-        {/* Statistiques de duel */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6"
-        >
-          <div className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <Zap className="text-[#FE277E]" size={18} />
-                  Victoires
-                </h3>
-                <p className="text-gray-400 text-sm">Total</p>
-              </div>
-              <span className="text-3xl font-bold">{userData?.stats.duelsWon ?? 0}</span>
-            </div>
+            <label className="block text-xs text-muted">Musique de la partie
+              <select value={musicId} onChange={(e) => setMusicId(e.target.value)} className="mt-1 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm">
+                <option value="">Choix de chaque joueur</option>
+                {BUILTIN_TRACKS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                {custom.filter((t) => t.kind === 'url').map((t) => <option key={t.id} value={t.id}>{t.name} (mon lien)</option>)}
+              </select>
+            </label>
           </div>
+        </section>
 
-          <div className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <Swords className="text-[#3B556D]" size={18} />
-                  Duels
-                </h3>
-                <p className="text-gray-400 text-sm">Total effectués</p>
-              </div>
-              <span className="text-3xl font-bold">{(userData?.stats.duelsWon ?? 0) + (userData?.stats.duelsLost ?? 0)}</span>
-            </div>
-          </div>
-
-          <div className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <Trophy className="text-yellow-400" size={18} />
-                  Classement
-                </h3>
-                <p className="text-gray-400 text-sm">Position globale</p>
-              </div>
-              <span className="text-3xl font-bold">{position ? `#${position}` : '—'}</span>
-            </div>
-          </div>
-        </motion.div>
+        {error && <p className="text-sm text-red-500">{error}</p>}
+        <button disabled={!target || busy} onClick={send} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-semibold text-white transition hover:bg-[#E21D6D] disabled:opacity-40">
+          {busy ? <Loader2 className="animate-spin" size={18} /> : <UserPlus size={18} />}Envoyer le défi
+        </button>
       </motion.div>
     </div>
   )
+}
+
+export default function ChallengePage() {
+  return <Suspense><Challenge /></Suspense>
 }

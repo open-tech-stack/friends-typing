@@ -10,7 +10,7 @@ export default function CategoryCard({ category, delay }: { category: any, delay
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay }}
       whileHover={{ scale: 1.03 }}
-      className="bg-white/5 border border-white/10 rounded-xl backdrop-blur-sm overflow-hidden"
+      className="bg-surface border border-line rounded-xl backdrop-blur-sm overflow-hidden"
     >
       <Link href={`/typing-test/category/${category.id}`}>
         <div className="p-6">

@@ -3,6 +3,7 @@ import { authLocal } from './local/auth.local'
 import { certificationsLocal } from './local/certifications.local'
 import { competitionsLocal } from './local/competitions.local'
 import { duelsLocal } from './local/duels.local'
+import { presenceLocal } from './local/presence.local'
 import { leaderboardLocal } from './local/leaderboard.local'
 import { usersLocal } from './local/users.local'
 
@@ -13,6 +14,7 @@ import { usersLocal } from './local/users.local'
 export const services: Services = {
   auth: authLocal,
   users: usersLocal,
+  presence: presenceLocal,
   duels: duelsLocal,
   competitions: competitionsLocal,
   leaderboard: leaderboardLocal,

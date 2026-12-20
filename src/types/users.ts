@@ -3,6 +3,12 @@ export interface TR_User {
   id: string;
   email: string;
   fullName: string;
+  /** Identifiant public unique (3-20 caractères a-z 0-9 _), utilisable pour se connecter. */
+  username: string;
+  /** Code joueur unique (ex. TR-4K9X2M) à partager pour être défié ; ne donne aucun accès au compte. */
+  playerCode: string;
+  /** admin : propriétaire ; expert : certification Or/Platine ; user : joueur standard. */
+  role: 'user' | 'expert' | 'admin';
   avatar?: string;
   bio?: string;
   createdAt: Date;
@@ -13,6 +19,9 @@ export interface TR_User {
     difficulty: 'easy' | 'medium' | 'hard';
     enableAnimations: boolean;
     keyboardSounds: boolean;
+    /** Langue des textes de frappe. */
+    language: 'fr' | 'en';
+    music: { enabled: boolean; volume: number; trackId: string };
   };
   stats: {
     wpm: number;
@@ -37,27 +46,56 @@ export interface TR_User {
   };
 }
 
+export type DuelMode = 'timed' | 'first-to-finish';
+
 export interface TR_Duel {
   id: string;
   player1: string;
   player2: string;
-  status: 'pending' | 'in-progress' | 'completed' | 'declined';
+  /** finishing : le premier a terminé (mode premier arrivé), l'autre peut finir pour comparer. */
+  status: 'pending' | 'in-progress' | 'finishing' | 'completed' | 'declined' | 'cancelled';
+  mode: DuelMode;
+  textId: string;
+  lang: 'fr' | 'en';
+  /** Nombre de paragraphes retenus (0 = texte complet). */
+  paragraphs: number;
+  totalChars: number;
+  timeLimit: number;
+  musicId?: string;
   winner?: string;
   wpm1: number;
   wpm2: number;
   accuracy1: number;
   accuracy2: number;
-  textId: string;
-  timeLimit: number;
+  /** Caractères tapés / corrects / erreurs par joueur. */
+  progress1: number;
+  progress2: number;
+  correct1: number;
+  correct2: number;
+  errors1: number;
+  errors2: number;
+  /** Instants (ms epoch) de fin de chaque joueur. */
+  finishedAt1?: number;
+  finishedAt2?: number;
+  /** Instant (ms epoch) de départ de la course (après compte à rebours). */
+  startAt?: number;
   createdAt: Date;
-  startedAt?: Date;
   completedAt?: Date;
   isPublic: boolean;
-  // Ajout pour le suivi des progrès en temps réel
-  progress1?: number;
-  progress2?: number;
-  errors1?: number;
-  errors2?: number;
+  /** Vitesse cible de l'adversaire simulé. */
+  botWpm?: number;
+  settled?: boolean;
+}
+
+export interface TR_CompEntry {
+  userId: string;
+  typed: number;
+  correct: number;
+  errors: number;
+  wpm: number;
+  accuracy: number;
+  startedAt?: number;
+  finishedAt?: number;
 }
 
 export interface TR_Competition {
@@ -66,10 +104,21 @@ export interface TR_Competition {
   description?: string;
   creator: string;
   participants: string[];
-  status: 'upcoming' | 'in-progress' | 'completed' | 'cancelled';
+  /** scheduled : inscriptions pas encore ouvertes ; registration : inscriptions ouvertes ; upcoming : inscriptions closes, en attente du départ. */
+  status: 'scheduled' | 'registration' | 'upcoming' | 'in-progress' | 'completed' | 'cancelled';
+  mode: DuelMode;
+  lang: 'fr' | 'en';
+  paragraphs: number;
+  totalChars: number;
+  /** Durée de l'épreuve en secondes (mode minuteur). */
+  durationSec: number;
+  registrationStart: Date;
+  registrationEnd: Date;
   startTime: Date;
   endTime: Date;
   textId: string;
+  musicId?: string;
+  entries: TR_CompEntry[];
   results: {
     userId: string;
     wpm: number;
@@ -84,12 +133,12 @@ export interface TR_Competition {
     requireApproval?: boolean;
     prizePool?: number;
   };
-  // Nouveaux champs
   /** Code d'invitation à partager pour rejoindre une compétition privée. */
   code?: string;
   coverImage?: string;
   categories?: string[];
   tags?: string[];
+  settled?: boolean;
 }
 
 export interface TR_Text {

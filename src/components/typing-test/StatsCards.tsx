@@ -15,7 +15,7 @@ export const StatsCards = ({ wpm, accuracy, errors }: { wpm: number; accuracy: n
             <Zap className="text-[#FE277E]" size={18} />
           </div>
           <div>
-            <div className="text-xs text-gray-400 font-medium">Vitesse</div>
+            <div className="text-xs text-muted font-medium">Vitesse</div>
             <div className="font-bold text-xl">{wpm} MPM</div>
           </div>
           <motion.div
@@ -38,7 +38,7 @@ export const StatsCards = ({ wpm, accuracy, errors }: { wpm: number; accuracy: n
             <CheckCircle className="text-green-400" size={18} />
           </div>
           <div>
-            <div className="text-xs text-gray-400 font-medium">Précision</div>
+            <div className="text-xs text-muted font-medium">Précision</div>
             <div className="font-bold text-xl">{accuracy}%</div>
           </div>
           <motion.div
@@ -61,7 +61,7 @@ export const StatsCards = ({ wpm, accuracy, errors }: { wpm: number; accuracy: n
             <XCircle className="text-red-400" size={18} />
           </div>
           <div>
-            <div className="text-xs text-gray-400 font-medium">Erreurs</div>
+            <div className="text-xs text-muted font-medium">Erreurs</div>
             <div className="font-bold text-xl">{errors}</div>
           </div>
           <motion.div

@@ -22,12 +22,12 @@ export default function ForgotPasswordPage() {
       <GlassCard className="w-full max-w-md p-8">
         <h1 className="mb-2 text-2xl font-bold">Mot de passe oublié</h1>
         {done ? (
-          <p className="text-gray-300">Si un compte existe pour cette adresse, un lien de réinitialisation sera envoyé (fonction active avec le backend).</p>
+          <p className="text-muted">Si un compte existe pour cette adresse, un lien de réinitialisation sera envoyé (fonction active avec le backend).</p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
-            <p className="text-gray-400">Saisis ton adresse email pour recevoir un lien de réinitialisation.</p>
+            <p className="text-muted">Saisis ton adresse email pour recevoir un lien de réinitialisation.</p>
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Adresse email"
-              className="w-full rounded-lg border border-white/20 bg-transparent px-4 py-3 outline-none focus:ring-2 focus:ring-[#FE277E]" />
+              className="w-full rounded-lg border border-line-strong bg-transparent px-4 py-3 outline-none focus:ring-2 focus:ring-[#FE277E]" />
             {error && <p className="text-sm text-red-300">{error}</p>}
             <button className="w-full rounded-lg bg-[#FE277E] py-3 text-white">Envoyer</button>
           </form>

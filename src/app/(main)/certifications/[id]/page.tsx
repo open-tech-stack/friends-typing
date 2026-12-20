@@ -31,13 +31,13 @@ export default function CertificatePage() {
   }
 
   if (error) return <div className="container mx-auto px-4 py-8"><p className="text-red-300">{error}</p></div>
-  if (!cert) return <div className="container mx-auto px-4 py-8 text-gray-400">Chargement…</div>
+  if (!cert) return <div className="container mx-auto px-4 py-8 text-muted">Chargement…</div>
 
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mx-auto mb-6 flex max-w-3xl flex-wrap items-center gap-3 print:hidden">
-        <Link href="/certifications" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white"><ArrowLeft size={16} /> Retour</Link>
-        <button onClick={share} className="ml-auto flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm hover:bg-white/5">
+        <Link href="/certifications" className="flex items-center gap-2 text-sm text-muted hover:text-fg"><ArrowLeft size={16} /> Retour</Link>
+        <button onClick={share} className="ml-auto flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-surface-2">
           <Share2 size={16} /> {copied ? 'Lien copié !' : 'Copier le lien de vérification'}
         </button>
         <button onClick={() => window.print()} className="flex items-center gap-2 rounded-lg bg-[#FE277E] px-3 py-2 text-sm text-white hover:bg-[#E21D6D]">

@@ -37,13 +37,13 @@ export default function TypingTestPage() {
           <Link href="/typing-test/solo">
             <motion.div
               whileHover={{ y: -5 }}
-              className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm h-full"
+              className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm h-full"
             >
               <div className="flex items-center gap-3 mb-4">
                 <Clock className="text-[#3B556D]" size={24} />
                 <h2 className="text-xl font-semibold">Mode Solo</h2>
               </div>
-              <p className="text-gray-400 mb-6">Entraînez-vous à votre rythme avec ou sans minuteur</p>
+              <p className="text-muted mb-6">Entraînez-vous à votre rythme avec ou sans minuteur</p>
               <button className="w-full bg-[#FE277E] hover:bg-[#E21D6D] text-white py-2 px-4 rounded-lg transition-colors">
                 Commencer
               </button>
@@ -53,13 +53,13 @@ export default function TypingTestPage() {
           <Link href="/duel">
             <motion.div
               whileHover={{ y: -5 }}
-              className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm h-full"
+              className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm h-full"
             >
               <div className="flex items-center gap-3 mb-4">
                 <Zap className="text-[#FE277E]" size={24} />
                 <h2 className="text-xl font-semibold">Mode Duel</h2>
               </div>
-              <p className="text-gray-400 mb-6">Affrontez un adversaire en temps réel</p>
+              <p className="text-muted mb-6">Affrontez un adversaire en temps réel</p>
               <button className="w-full border border-[#FE277E] text-[#FE277E] hover:bg-[#FE277E]/10 py-2 px-4 rounded-lg transition-colors">
                 Défier
               </button>
@@ -87,14 +87,14 @@ export default function TypingTestPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 * index }}
                 whileHover={{ y: -5 }}
-                className="bg-white/5 border border-white/10 rounded-xl p-4 backdrop-blur-sm"
+                className="bg-surface border border-line rounded-xl p-4 backdrop-blur-sm"
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     {category.icon}
                     <h3 className="font-medium">{category.name}</h3>
                   </div>
-                  <span className="text-xs bg-white/10 px-2 py-1 rounded-full">
+                  <span className="text-xs bg-surface-2 px-2 py-1 rounded-full">
                     {category.difficulty}
                   </span>
                 </div>
@@ -113,7 +113,7 @@ export default function TypingTestPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
-          className="bg-white/5 border border-white/10 rounded-xl p-6 backdrop-blur-sm"
+          className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm"
         >
           <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
             <RotateCw className="text-[#3B556D]" size={24} />
@@ -130,7 +130,7 @@ export default function TypingTestPage() {
                     href={`/typing-test/random?time=${time}`}
                     className="text-center"
                   >
-                    <button className="w-full bg-white/5 hover:bg-white/10 border border-white/10 py-2 rounded-lg transition-colors">
+                    <button className="w-full bg-surface hover:bg-surface-2 border border-line py-2 rounded-lg transition-colors">
                       {time}s
                     </button>
                   </Link>

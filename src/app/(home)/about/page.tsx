@@ -53,7 +53,7 @@ export default function About() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6, duration: 0.8 }}
-          className="bg-white/10 backdrop-blur-md rounded-xl p-8 max-w-4xl mx-auto"
+          className="bg-surface-2 backdrop-blur-md rounded-xl p-8 max-w-4xl mx-auto"
         >
           <h3 className="text-2xl font-bold mb-4">Notre Histoire</h3>
           <p className="mb-4">

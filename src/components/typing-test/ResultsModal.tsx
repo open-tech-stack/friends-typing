@@ -26,7 +26,7 @@ export const ResultsModal = ({
           transition={{ type: 'spring', damping: 20, stiffness: 300 }}
           className="fixed inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm z-50 p-4"
         >
-          <div className="bg-gradient-to-br from-[#1E1E2E] to-[#2A2A3A] border-2 border-white/10 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+          <div className="bg-gradient-to-br from-[#1E1E2E] to-[#2A2A3A] border-2 border-line rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <div className="text-center mb-4">
               <motion.div
                 animate={{ rotate: 360 }}
@@ -38,18 +38,18 @@ export const ResultsModal = ({
               <h3 className="text-2xl font-bold mb-1 bg-clip-text text-transparent bg-gradient-to-r from-[#FE277E] to-[#E21D6D]">
                 Test Terminé !
               </h3>
-              <p className="text-gray-300 text-sm">Vos résultats sont impressionnants</p>
+              <p className="text-muted text-sm">Vos résultats sont impressionnants</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3 mb-6">
-              <div className="bg-white/5 rounded-lg p-3 text-center border border-white/10">
+              <div className="bg-surface rounded-lg p-3 text-center border border-line">
                 <BarChart2 className="text-[#FE277E] mx-auto mb-1" size={20} />
-                <div className="text-xs text-gray-400">Vitesse</div>
+                <div className="text-xs text-muted">Vitesse</div>
                 <div className="text-xl font-bold">{wpm} MPM</div>
               </div>
-              <div className="bg-white/5 rounded-lg p-3 text-center border border-white/10">
+              <div className="bg-surface rounded-lg p-3 text-center border border-line">
                 <Award className="text-green-400 mx-auto mb-1" size={20} />
-                <div className="text-xs text-gray-400">Précision</div>
+                <div className="text-xs text-muted">Précision</div>
                 <div className="text-xl font-bold">{accuracy}%</div>
               </div>
             </div>
@@ -65,7 +65,7 @@ export const ResultsModal = ({
               onClick={onRestart}
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
-              className="w-full bg-gradient-to-r from-[#FE277E] to-[#E21D6D] text-white py-2 rounded-lg font-semibold text-sm shadow-lg border border-white/20"
+              className="w-full bg-gradient-to-r from-[#FE277E] to-[#E21D6D] text-white py-2 rounded-lg font-semibold text-sm shadow-lg border border-line-strong"
             >
               Nouveau Test
             </motion.button>

@@ -61,7 +61,7 @@ const GlassCard = ({
       {description && (
         <motion.p 
           className={cn(
-            "text-muted-foreground",
+            "text-muted",
             compact ? "text-xs" : "text-sm"
           )}
           initial={{ opacity: 0, y: 10 }}
@@ -77,8 +77,8 @@ const GlassCard = ({
   return (
     <motion.div
       className={cn(
-        `rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg shadow-lg overflow-hidden transition-all`,
-        clickable && "cursor-pointer hover:bg-white/10",
+        `rounded-2xl border border-line bg-surface backdrop-blur-lg shadow-lg overflow-hidden transition-all`,
+        clickable && "cursor-pointer hover:bg-surface-2",
         className
       )}
       initial={{ opacity: 0, y: 20 }}

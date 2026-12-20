@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Roboto_Mono } from "next/font/google";
 import AnimatedBackground from "@/components/ui/AnimatedBackground";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { ThemeProvider, themeInitScript } from "@/context/ThemeContext";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -23,7 +24,13 @@ export const metadata: Metadata = {
   },
   description: "Augmentez votre vitesse de frappe en compétition",
   keywords: ["dactylographie", "typing", "compétition", "vitesse de frappe"],
-  themeColor: "#FE277E",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f7fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#080b13" },
+  ],
 };
 
 export default function RootLayout({
@@ -32,14 +39,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${inter.variable} ${robotoMono.variable}`}>
+    <html lang="fr" suppressHydrationWarning className={`${inter.variable} ${robotoMono.variable}`}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">
-        <AnimatedBackground />
-        <AuthProvider>
-        {children}
-        </AuthProvider>
+      <body className="min-h-screen antialiased">
+        <ThemeProvider>
+          <AnimatedBackground />
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
