@@ -5,6 +5,8 @@ import { Calendar, Clock, KeyRound, Search, Trophy, Users, Zap } from 'lucide-re
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
+import BackButton from '@/components/ui/BackButton'
+import { useToast } from '@/context/ToastContext'
 import { services } from '@/services'
 import type { TR_Competition } from '@/types/api'
 
@@ -15,6 +17,7 @@ export default function JoinCompetitionsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const toast = useToast()
 
   useEffect(() => {
     services.competitions.list().then((l) => setList(l.filter((c) => c.status !== 'completed')))
@@ -25,13 +28,21 @@ export default function JoinCompetitionsPage() {
 
   const join = async (idOrCode: string) => {
     if (!userData) return
-    const r = await services.competitions.join(userData.id, idOrCode)
-    if (!r.success) return setError(r.error)
+    const value = idOrCode.trim()
+    if (value.length < 3) {
+      const msg = "Saisis l'identifiant ou le code d'invitation de la compétition (3 caractères minimum)."
+      setError(msg); toast.warning(msg, 'Code manquant'); return
+    }
+    const r = await services.competitions.join(userData.id, value)
+    if (!r.success) { setError(r.error); toast.error(r.error, 'Inscription impossible'); return }
+    setError(null)
+    toast.success(`Tu es inscrit à « ${r.data.name} ». Tu seras prévenu 5 minutes avant le départ.`, 'Inscription confirmée')
     router.push(`/competitions/${r.data.id}`)
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-6">
+      <BackButton href="/competitions" label="Retour aux compétitions" className="-ml-3 mb-2 max-w-6xl" />
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto">
         <div className="flex items-center gap-3 mb-8">
           <Trophy className="text-[#FE277E]" size={32} />
@@ -47,13 +58,13 @@ export default function JoinCompetitionsPage() {
           <form onSubmit={(e) => { e.preventDefault(); join(code) }} className="flex gap-2">
             <div className="relative flex-1">
               <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={18} />
-              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Code d'invitation"
+              <input value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(null) }} placeholder="Code d'invitation"
                 className="w-full bg-surface border border-line rounded-lg pl-10 pr-4 py-3 font-mono focus:outline-none focus:ring-2 focus:ring-[#FE277E]/50" />
             </div>
             <button className="rounded-lg bg-[#3B556D] px-4 text-white hover:bg-[#2A3E50]">Entrer</button>
           </form>
         </div>
-        {error && <p className="mb-4 text-sm text-red-300">{error}</p>}
+        {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.length === 0 && <p className="text-muted">Aucune compétition ne correspond.</p>}
@@ -68,7 +79,7 @@ export default function JoinCompetitionsPage() {
                 </div>
                 <div className="space-y-3 mb-6 text-sm">
                   <div className="flex items-center gap-2"><Users className="text-[#3B556D]" size={16} />{c.participants.length} participants</div>
-                  <div className="flex items-center gap-2"><Clock className="text-[#3B556D]" size={16} />{Math.round((+c.endTime - +c.startTime) / 1000)} secondes</div>
+                  <div className="flex items-center gap-2"><Clock className="text-[#3B556D]" size={16} />{c.mode === 'timed' ? `${c.durationSec} s` : 'Premier à finir'}</div>
                   <div className="flex items-center gap-2"><Calendar className="text-[#3B556D]" size={16} />{c.startTime.toLocaleString('fr-FR')}</div>
                   {c.tags?.[0] && <div className="flex items-center gap-2"><Zap className="text-[#FE277E]" size={16} /><span className="font-medium">Récompense : {c.tags[0]}</span></div>}
                 </div>

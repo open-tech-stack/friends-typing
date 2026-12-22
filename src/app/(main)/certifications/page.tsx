@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import { Award, CheckCircle2, Circle, Lock } from 'lucide-react'
 import Link from 'next/link'
+import BackButton from '@/components/ui/BackButton'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { LEVEL_COLORS } from '@/lib/certifications'
@@ -32,6 +33,7 @@ export default function CertificationsPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <BackButton href="/dashboard" label="Retour à l'accueil" className="-ml-3 mb-2" />
       <h1 className="text-3xl font-bold mb-2">Certifications</h1>
       <p className="text-muted mb-8">Progresse en vitesse, précision et régularité pour obtenir des certificats vérifiables.</p>
       {error && <p className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}

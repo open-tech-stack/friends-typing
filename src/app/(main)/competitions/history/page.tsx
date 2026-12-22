@@ -2,6 +2,7 @@
 
 import { History } from 'lucide-react'
 import Link from 'next/link'
+import BackButton from '@/components/ui/BackButton'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { services } from '@/services'
@@ -16,6 +17,7 @@ export default function HistoryPage() {
 
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
+      <BackButton href="/competitions" label="Retour aux compétitions" className="-ml-3 mb-2" />
       <div className="mb-6 flex items-center gap-3"><History className="text-[#FE277E]" size={28} /><h1 className="text-2xl font-bold">Historique des compétitions</h1></div>
       {list.length === 0 && <p className="text-muted">Aucune compétition terminée pour l&apos;instant. <Link href="/competitions/join" className="text-[#FE277E]">En rejoindre une</Link></p>}
       <div className="space-y-3">

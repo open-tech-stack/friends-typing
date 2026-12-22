@@ -1,77 +1,45 @@
-import { motion, AnimatePresence } from 'framer-motion'
-import { Trophy, BarChart2, Award } from 'lucide-react'
-import Link from 'next/link'
+'use client'
 
-export const ResultsModal = ({
-  isOpen,
-  wpm,
-  accuracy,
-  onRestart,
-  unlocked = []
-}: {
+import { Award, BarChart2, Info, Sparkles, Trophy, XCircle } from 'lucide-react'
+import Link from 'next/link'
+import Modal from '@/components/ui/Modal'
+
+interface Props {
   isOpen: boolean
   wpm: number
   accuracy: number
-  onRestart: () => void
-  /** Titres des certifications nouvellement atteintes */
+  errors: number
+  /** null = enregistrement en cours ; false = test trop court, non comptabilisé. */
+  counted: boolean | null
+  pointsGained: number
   unlocked?: string[]
-}) => {
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.8 }}
-          transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-          className="fixed inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm z-50 p-4"
-        >
-          <div className="bg-gradient-to-br from-[#1E1E2E] to-[#2A2A3A] border-2 border-line rounded-2xl p-6 max-w-md w-full shadow-2xl">
-            <div className="text-center mb-4">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-                className="inline-block mb-3"
-              >
-                <Trophy className="text-yellow-400" size={48} />
-              </motion.div>
-              <h3 className="text-2xl font-bold mb-1 bg-clip-text text-transparent bg-gradient-to-r from-[#FE277E] to-[#E21D6D]">
-                Test Terminé !
-              </h3>
-              <p className="text-muted text-sm">Vos résultats sont impressionnants</p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              <div className="bg-surface rounded-lg p-3 text-center border border-line">
-                <BarChart2 className="text-[#FE277E] mx-auto mb-1" size={20} />
-                <div className="text-xs text-muted">Vitesse</div>
-                <div className="text-xl font-bold">{wpm} MPM</div>
-              </div>
-              <div className="bg-surface rounded-lg p-3 text-center border border-line">
-                <Award className="text-green-400 mx-auto mb-1" size={20} />
-                <div className="text-xs text-muted">Précision</div>
-                <div className="text-xl font-bold">{accuracy}%</div>
-              </div>
-            </div>
-
-            {unlocked.length > 0 && (
-              <Link href="/certifications" className="mb-4 flex items-center gap-2 rounded-lg border border-[#FE277E]/40 bg-[#FE277E]/10 p-3 text-sm text-white">
-                <Award className="text-[#FE277E] shrink-0" size={18} />
-                <span>Certification disponible : <strong>{unlocked.join(', ')}</strong>. Réclamer →</span>
-              </Link>
-            )}
-
-            <motion.button
-              onClick={onRestart}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              className="w-full bg-gradient-to-r from-[#FE277E] to-[#E21D6D] text-white py-2 rounded-lg font-semibold text-sm shadow-lg border border-line-strong"
-            >
-              Nouveau Test
-            </motion.button>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  )
+  onRestart: () => void
+  onClose: () => void
 }
+
+export const ResultsModal = ({ isOpen, wpm, accuracy, errors, counted, pointsGained, unlocked = [], onRestart, onClose }: Props) => (
+  <Modal open={isOpen} onClose={onClose} title={<span className="flex items-center gap-2"><Trophy className="text-yellow-500" size={22} /> Test terminé</span>} size="max-w-md">
+    <div className="grid grid-cols-3 gap-3 text-center">
+      <div className="rounded-xl border border-line bg-surface p-3"><BarChart2 className="mx-auto mb-1 text-brand" size={18} /><div className="text-xs text-muted">Vitesse</div><div className="text-lg font-bold">{wpm} <span className="text-xs font-medium">mpm</span></div></div>
+      <div className="rounded-xl border border-line bg-surface p-3"><Award className="mx-auto mb-1 text-green-500" size={18} /><div className="text-xs text-muted">Précision</div><div className="text-lg font-bold">{accuracy}%</div></div>
+      <div className="rounded-xl border border-line bg-surface p-3"><XCircle className="mx-auto mb-1 text-red-500" size={18} /><div className="text-xs text-muted">Erreurs</div><div className="text-lg font-bold">{errors}</div></div>
+    </div>
+
+    <div className="mt-4 rounded-xl border border-line bg-surface p-3 text-sm">
+      {counted === null && <p className="text-muted">Enregistrement du résultat…</p>}
+      {counted === true && <p className="flex items-center gap-2"><Sparkles size={16} className="text-brand" /> Test comptabilisé : <strong>+{pointsGained} point{pointsGained > 1 ? 's' : ''}</strong>. Les points les plus rentables viennent des duels et des compétitions.</p>}
+      {counted === false && <p className="flex items-start gap-2 text-muted"><Info size={16} className="mt-0.5 shrink-0" /> Test non comptabilisé : tape au moins 60 caractères pour qu’il compte dans tes statistiques.</p>}
+    </div>
+
+    {unlocked.length > 0 && (
+      <Link href="/certifications" className="mt-3 flex items-center gap-2 rounded-xl border border-brand/40 bg-brand/10 p-3 text-sm">
+        <Award className="shrink-0 text-brand" size={18} /> <span>Certification disponible : <strong>{unlocked.join(', ')}</strong>. Réclamer →</span>
+      </Link>
+    )}
+
+    <div className="mt-5 flex gap-3">
+      <button onClick={onClose} className="flex-1 rounded-xl border border-line-strong py-2.5 text-sm hover:bg-surface-2">Voir le texte</button>
+      <button onClick={onRestart} className="flex-1 rounded-xl bg-brand py-2.5 text-sm font-semibold text-white hover:opacity-90">Nouveau test</button>
+    </div>
+  </Modal>
+)

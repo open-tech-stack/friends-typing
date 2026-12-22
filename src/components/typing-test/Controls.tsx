@@ -1,57 +1,40 @@
+'use client'
+
 import { motion } from 'framer-motion'
-import { RotateCw, Clock } from 'lucide-react'
-import { timerOptions } from '@/lib/data'
+import { Clock, RotateCw } from 'lucide-react'
+import DurationField from '@/components/DurationField'
 
+/** Commandes du test solo : durée libre (validée selon le texte) ou sans minuteur, minuteur en cours, recommencer. */
 export const Controls = ({
-  useTimer,
-  timer,
-  duration,
-  onTimerChange,
-  onRestart
+  timed, onTimedChange, remaining, totalChars, onDurationChange, locked, onRestart,
 }: {
-  useTimer: boolean
-  timer: number
-  duration: number
-  onTimerChange: (value: number) => void
+  timed: boolean
+  onTimedChange: (v: boolean) => void
+  /** Secondes restantes (minuteur en cours). */
+  remaining: number
+  totalChars: number
+  onDurationChange: (sec: number | null) => void
+  /** Épreuve en cours : les réglages sont verrouillés. */
+  locked: boolean
   onRestart: () => void
-}) => {
-  return (
-    <div className="flex flex-col gap-4 items-end">
-      {useTimer && (
-        <motion.div
-          whileHover={{ scale: 1.03 }}
-          className="bg-gradient-to-br from-[#3B556D] to-[#2C3E50] text-white p-3 rounded-xl flex items-center gap-2 shadow-lg border border-line"
-        >
-          <Clock className="text-fg" size={20} />
-          <span className="font-mono text-xl font-bold">{timer}s</span>
-        </motion.div>
-      )}
-
-      <div className="bg-surface border border-line-strong rounded-xl p-3 backdrop-blur-sm shadow-lg">
-        <label htmlFor="timer" className="block text-xs text-muted mb-1">Minuteur</label>
-        <select
-          id="timer"
-          value={duration}
-          onChange={(e) => onTimerChange(Number(e.target.value))}
-          className="w-full bg-transparent text-sm focus:outline-none"
-        >
-          {timerOptions.map(option => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+}) => (
+  <div className="flex flex-col gap-4">
+    {timed && (
+      <div className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface p-3 shadow-lg">
+        <Clock className="text-brand" size={20} />
+        <span className="font-mono text-2xl font-bold tabular-nums">{remaining}s</span>
       </div>
-
-      <motion.button
-        onClick={onRestart}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className="bg-gradient-to-br from-[#FE277E] to-[#E21D6D] text-white py-3 px-6 rounded-xl flex items-center gap-2 shadow-lg border border-line"
-      >
-        <RotateCw size={18} />
-        <span className="text-sm font-semibold">Recommencer</span>
-      </motion.button>
+    )}
+    <div className="rounded-xl border border-line-strong bg-surface p-3 shadow-lg">
+      <label className="mb-2 flex cursor-pointer items-center justify-between text-sm">
+        <span>Minuteur</span>
+        <input type="checkbox" checked={timed} disabled={locked} onChange={(e) => onTimedChange(e.target.checked)} className="h-4 w-4 accent-[#FE277E]" />
+      </label>
+      {timed ? <DurationField totalChars={totalChars} initial={60} onChange={onDurationChange} disabled={locked} /> : <p className="text-xs text-muted">Va au bout du texte, à ton rythme.</p>}
     </div>
-  )
-}
+    <motion.button onClick={onRestart} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+      className="flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white shadow-lg">
+      <RotateCw size={18} /> Recommencer
+    </motion.button>
+  </div>
+)

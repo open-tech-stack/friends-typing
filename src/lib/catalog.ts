@@ -1,13 +1,3 @@
-import culture from './content/culture.json'
-import economie from './content/economie.json'
-import geographie from './content/geographie.json'
-import histoire from './content/histoire.json'
-import litterature from './content/litterature.json'
-import nature from './content/nature.json'
-import sante from './content/sante.json'
-import science from './content/science.json'
-import sport from './content/sport.json'
-import technologie from './content/technologie.json'
 
 export type Lang = 'fr' | 'en'
 type L10n = Record<Lang, string>
@@ -53,32 +43,27 @@ export const CATALOG: CatalogCategory[] = [
     t('natation', 'La natation', 'Swimming'), t('echecs', 'Les échecs', 'Chess'), t('cyclisme', 'Le cyclisme', 'Cycling') ] },
 ]
 
-const TEXTS: Record<string, ThemeTexts> = {
-  ...(technologie as Record<string, ThemeTexts>), ...(science as Record<string, ThemeTexts>), ...(nature as Record<string, ThemeTexts>),
-  ...(histoire as Record<string, ThemeTexts>), ...(geographie as Record<string, ThemeTexts>), ...(culture as Record<string, ThemeTexts>),
-  ...(sante as Record<string, ThemeTexts>), ...(economie as Record<string, ThemeTexts>), ...(litterature as Record<string, ThemeTexts>),
-  ...(sport as Record<string, ThemeTexts>),
-}
-
 export const THEME_COUNT = CATALOG.reduce((n, c) => n + c.themes.length, 0)
 export const DEFAULT_TEXT_ID = 'technologie/ia'
 
-/** Paragraphes d'un thème dans une langue (repli sur le thème par défaut). */
-export function getParagraphs(textId: string, lang: Lang): string[] {
-  return (TEXTS[textId] ?? TEXTS[DEFAULT_TEXT_ID])[lang]
+const TEXT_FILES = ['technologie', 'science', 'nature', 'histoire', 'geographie', 'culture', 'sante', 'economie', 'litterature', 'sport'] as const
+
+let textsPromise: Promise<Record<string, ThemeTexts>> | null = null
+
+/** Charge les textes à la demande (≈ 250 Ko) : ils ne pèsent plus sur le premier affichage des pages. */
+export function loadTexts(): Promise<Record<string, ThemeTexts>> {
+  textsPromise ??= Promise.all(TEXT_FILES.map((f) => import(`./content/${f}.json`).then((m) => m.default as Record<string, ThemeTexts>))).then((parts) => Object.assign({}, ...parts))
+  return textsPromise
 }
 
-/** Texte final : `paragraphs` = nombre de paragraphes retenus (0 ou absent = tout), séparés par un espace. */
-export function buildText(textId: string, lang: Lang, paragraphs = 0): string {
-  const all = getParagraphs(textId, lang)
-  const n = paragraphs > 0 ? Math.min(paragraphs, all.length) : all.length
-  return all.slice(0, n).join(' ')
-}
-
-export function buildParagraphs(textId: string, lang: Lang, paragraphs = 0): string[] {
-  const all = getParagraphs(textId, lang)
+/** Paragraphes retenus : `paragraphs` ≤ 0 = tout, sinon les N premiers (borné au nombre disponible). */
+export function pickParagraphs(texts: Record<string, ThemeTexts>, textId: string, lang: Lang, paragraphs = 0): string[] {
+  const all = (texts[textId] ?? texts[DEFAULT_TEXT_ID])[lang]
   return all.slice(0, paragraphs > 0 ? Math.min(paragraphs, all.length) : all.length)
 }
+
+/** Nombre maximal de paragraphes par texte (identique pour tous les thèmes). */
+export const MAX_PARAGRAPHS = 5
 
 export const randomTextId = () => {
   const c = CATALOG[Math.floor(Math.random() * CATALOG.length)]

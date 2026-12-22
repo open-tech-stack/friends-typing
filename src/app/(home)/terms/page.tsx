@@ -1,9 +1,8 @@
 import Link from 'next/link'
 
-export const metadata = { title: "Conditions d'utilisation — TypeRace" }
 
 const SECTIONS: [string, string][] = [
-  ['Le service', "TypeRace est une plateforme d'entraînement et de compétition à la frappe : tests solo, duels et compétitions. Elle est fournie gratuitement et peut évoluer."],
+  ['Le service', "FriendsTyping est une plateforme d'entraînement et de compétition à la frappe : tests solo, duels et compétitions. Elle est fournie gratuitement et peut évoluer."],
   ['Ton compte', "Tu es responsable de ton mot de passe. Ton nom d'utilisateur et ton code joueur (TR-XXXXXX) sont publics : ils servent à te défier mais ne donnent jamais accès à ton compte. Ton email n'est jamais montré aux autres joueurs."],
   ['Fair-play', "Les scores doivent refléter une frappe réelle. L'usage de scripts, de macros ou de toute méthode automatisant la saisie est interdit ; les résultats suspects peuvent être invalidés et les comptes concernés suspendus."],
   ['Contenus', 'Tu es responsable des musiques et des fichiers que tu ajoutes : ils restent sur ton appareil et ne doivent pas enfreindre les droits de tiers.'],

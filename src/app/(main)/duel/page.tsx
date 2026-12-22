@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
+import BackButton from '@/components/ui/BackButton'
+import { useToast } from '@/context/ToastContext'
 import { labelFor } from '@/lib/catalog'
 import { MODE_LABEL } from '@/lib/typing'
 import { services } from '@/services'
@@ -25,13 +27,14 @@ export default function DuelPage() {
   const [board, setBoard] = useState<TR_LeaderboardEntry[]>([])
   const [copied, setCopied] = useState(false)
   const [query, setQuery] = useState('')
+  const toast = useToast()
 
   const load = useCallback(async () => {
-    if (!userData) return
+    if (!userData || document.visibilityState === 'hidden') return
     const [o, l, m, i, b] = await Promise.all([services.presence.listOnline(userData.id), services.duels.listLive(), services.duels.listForUser(userData.id), services.duels.incoming(userData.id), services.leaderboard.top(10)])
     setOnline(o); setLive(l); setMine(m); setIncoming(i); setBoard(b)
   }, [userData])
-  useEffect(() => { load(); const t = setInterval(load, 2500); return () => clearInterval(t) }, [load])
+  useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t) }, [load])
 
   if (!userData) return null
   const st = userData.stats
@@ -39,8 +42,9 @@ export default function DuelPage() {
   const copy = async () => { try { await navigator.clipboard.writeText(userData.playerCode); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch {} }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-6">
       <div className="mx-auto max-w-6xl">
+        <BackButton href="/dashboard" label="Retour à l'accueil" className="-ml-3 mb-2" />
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <Swords className="text-brand" size={32} />
           <h1 className="text-3xl font-bold">Duels</h1>
@@ -68,8 +72,8 @@ export default function DuelPage() {
               <p className="font-medium">{d.player1Name} (@{d.player1Username}) te défie</p>
               <p className="text-sm text-muted">{labelFor(d.textId, d.lang).category} · {labelFor(d.textId, d.lang).theme} · {MODE_LABEL[d.mode]}</p>
             </div>
-            <button onClick={async () => { const r = await services.duels.respond(d.id, userData.id, true); if (r.success) router.push(`/duel/${d.id}`) }} className="flex items-center gap-1 rounded-lg bg-brand px-4 py-2 text-white hover:bg-[#E21D6D]"><Check size={16} />Accepter</button>
-            <button onClick={async () => { await services.duels.respond(d.id, userData.id, false); load() }} className="flex items-center gap-1 rounded-lg border border-line-strong px-4 py-2 hover:bg-surface-2"><X size={16} />Refuser</button>
+            <button onClick={async () => { const r = await services.duels.respond(d.id, userData.id, true); if (r.success) { toast.success(`Défi accepté : duel contre ${d.player1Name}.`); router.push(`/duel/${d.id}`) } else toast.error(r.error) }} className="flex items-center gap-1 rounded-lg bg-brand px-4 py-2 text-white hover:bg-[#E21D6D]"><Check size={16} />Accepter</button>
+            <button onClick={async () => { await services.duels.respond(d.id, userData.id, false); toast.info(`Défi de ${d.player1Name} refusé.`); load() }} className="flex items-center gap-1 rounded-lg border border-line-strong px-4 py-2 hover:bg-surface-2"><X size={16} />Refuser</button>
           </motion.div>
         ))}
 

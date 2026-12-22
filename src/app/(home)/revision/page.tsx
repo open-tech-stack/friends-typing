@@ -4,14 +4,14 @@ import { motion } from 'framer-motion'
 import { Keyboard, Type, Clock, BookOpen, BarChart2, Target } from 'lucide-react'
 import GlassCard from '@/components/ui/GlassCard'
 import AnimatedButton from '@/components/ui/AnimatedButton'
-import Image from 'next/image'
+import Link from 'next/link'
 
 const keyboardLayouts = [
   {
     name: "AZERTY",
+    row: "AZERTYUIOP",
     origin: "France",
     description: "Standard français, utilisé aussi en Belgique et dans certains pays africains",
-    image: "/images/cl001.png",
     specialKeys: [
       { key: "A", position: "Ligne de base, gauche" },
       { key: "Z", position: "Ligne de base, à gauche de S" },
@@ -20,9 +20,9 @@ const keyboardLayouts = [
   },
   {
     name: "QWERTY",
+    row: "QWERTYUIOP",
     origin: "États-Unis",
     description: "Standard international, utilisé dans les pays anglophones et beaucoup d'autres",
-    image: "/images/cl002.png",
     specialKeys: [
       { key: "Q", position: "Coin supérieur gauche" },
       { key: "W", position: "À droite de Q" },
@@ -31,9 +31,9 @@ const keyboardLayouts = [
   },
   {
     name: "QWERTZ",
+    row: "QWERTZUIOP",
     origin: "Allemagne",
     description: "Variante centrale-européenne, utilisé en Allemagne, Autriche et Suisse",
-    image: "/qwertz-layout.png",
     specialKeys: [
       { key: "Z", position: "Où se trouve Y sur QWERTY" },
       { key: "Y", position: "Où se trouve Z sur QWERTY" }
@@ -41,9 +41,9 @@ const keyboardLayouts = [
   },
   {
     name: "DVORAK",
+    row: "',.PYFGCRL",
     origin: "États-Unis",
     description: "Conçu pour l'efficacité, place les lettres les plus utilisées sur la ligne de base",
-    image: "/dvorak-layout.png",
     specialKeys: [
       { key: "A", position: "Ligne de base, gauche" },
       { key: "O", position: "Ligne de base, droite" },
@@ -51,6 +51,17 @@ const keyboardLayouts = [
     ]
   }
 ]
+
+/** Rangée de touches dessinée en CSS (aucune image à charger). */
+function Keycaps({ keys, home }: { keys: string; home?: string }) {
+  return (
+    <div className="flex flex-wrap justify-center gap-1" aria-hidden="true">
+      {[...keys].map((k, i) => (
+        <span key={i} className={`flex h-8 w-8 items-center justify-center rounded-md border border-line-strong bg-surface-2 text-sm font-semibold shadow-[0_2px_0_var(--line-strong)] ${home?.includes(k) ? 'border-[#FE277E] text-[#FE277E]' : ''}`}>{k}</span>
+      ))}
+    </div>
+  )
+}
 
 const fingerPositions = [
   {
@@ -131,14 +142,7 @@ export default function KeyboardGuide() {
                 <GlassCard>
                   <div className="p-4">
                     <div className="text-xl font-bold mb-2">{layout.name}</div>
-                    <div className="h-40 relative mb-4">
-                      <Image 
-                        src={layout.image} 
-                        alt={`Disposition ${layout.name}`}
-                        fill
-                        className="object-contain"
-                      />
-                    </div>
+                    <div className="mb-4 rounded-xl bg-surface-2 p-3"><Keycaps keys={layout.row} /><p className="mt-2 text-center text-[11px] text-muted">Rangée du haut</p></div>
                     <p className="text-sm mb-2"><strong>Origine:</strong> {layout.origin}</p>
                     <p className="text-sm mb-3">{layout.description}</p>
                     <div className="text-xs">
@@ -162,14 +166,11 @@ export default function KeyboardGuide() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div>
                 <h4 className="text-xl font-semibold mb-4">Disposition standard</h4>
-                <div className="relative h-64 w-full">
-                  <Image 
-                    src="/images/cl01.png" 
-                    alt="Position des doigts sur un clavier"
-                    width={500}
-                    height={200}
-                    className="object-contain"
-                  />
+                <div className="space-y-2 rounded-xl bg-surface p-4">
+                  <Keycaps keys="AZERTYUIOP" />
+                  <Keycaps keys="QSDFGHJKLM" home="QSDFJKLM" />
+                  <Keycaps keys="WXCVBN" />
+                  <p className="pt-1 text-center text-xs text-muted">En rose : la rangée de base où reposent tes doigts (index sur F et J).</p>
                 </div>
               </div>
               <div>
@@ -234,10 +235,8 @@ export default function KeyboardGuide() {
             Choisissez un exercice pour pratiquer les techniques de dactylographie et améliorer votre vitesse et précision.
           </p>
           <div className="flex justify-center gap-4">
-            <AnimatedButton size="lg">Exercices de base</AnimatedButton>
-            <AnimatedButton variant="outline" size="lg">
-              Test de vitesse
-            </AnimatedButton>
+            <Link href="/register"><AnimatedButton size="lg">Créer mon compte</AnimatedButton></Link>
+            <Link href="/login"><AnimatedButton variant="outline" size="lg">Faire un test de vitesse</AnimatedButton></Link>
           </div>
         </motion.div>
       </div>

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link2, Music2, Plus, Trash2, Upload, Volume2, VolumeX } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BUILTIN_TRACKS, useMusic } from '@/context/MusicContext'
 
 /** Bouton flottant : réglage de la musique d'ambiance (morceaux intégrés, fichier ou lien perso). */
@@ -13,9 +13,20 @@ export default function MusicControl() {
   const [name, setName] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+
+  // Le panneau se ferme au clic en dehors et avec Échap
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onKey) }
+  }, [open])
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 print:hidden">
+    <div ref={root} className="fixed bottom-4 right-4 z-40 print:hidden">
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: 12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.97 }} transition={{ duration: 0.2 }}

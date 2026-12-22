@@ -1,37 +1,40 @@
 'use client'
 
-import { CATALOG, type Lang, THEME_COUNT } from '@/lib/catalog'
+import { CATALOG, MAX_PARAGRAPHS, type Lang, THEME_COUNT } from '@/lib/catalog'
 
 export interface TextChoice { textId: string; lang: Lang; paragraphs: number }
 
-const LENGTHS = [{ v: 1, label: '1 paragraphe' }, { v: 2, label: '2 paragraphes' }, { v: 0, label: 'Texte complet' }]
+const LENGTHS = [
+  ...Array.from({ length: MAX_PARAGRAPHS - 1 }, (_, i) => ({ v: i + 1, label: `${i + 1} paragraphe${i ? 's' : ''}` })),
+  { v: 0, label: `Texte complet (${MAX_PARAGRAPHS} paragraphes)` },
+]
 
-const field = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-brand/50'
+export const fieldClass = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-brand/50'
 
-/** Choix catégorie / thème / langue / longueur (utilisé en solo, défi, création de compétition). */
-export default function TextPicker({ value, onChange, disabled }: { value: TextChoice; onChange: (v: TextChoice) => void; disabled?: boolean }) {
-  const [cid, tid] = value.textId.split('/')
-  const cat = CATALOG.find((c) => c.id === cid) ?? CATALOG[0]
+/**
+ * Choix du thème (les 60 thèmes, groupés par catégorie dans une seule liste), de la langue et du nombre de paragraphes.
+ * Utilisé en solo, en défi, en duel aléatoire et à la création de compétition.
+ */
+export default function TextPicker({ value, onChange, disabled, compact }: { value: TextChoice; onChange: (v: TextChoice) => void; disabled?: boolean; compact?: boolean }) {
   const set = (p: Partial<TextChoice>) => onChange({ ...value, ...p })
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <label className="block text-xs text-muted">Catégorie
-        <select disabled={disabled} className={field + ' mt-1'} value={cat.id} onChange={(e) => { const c = CATALOG.find((x) => x.id === e.target.value)!; set({ textId: `${c.id}/${c.themes[0].id}` }) }}>
-          {CATALOG.map((c) => <option key={c.id} value={c.id}>{c.name[value.lang]}</option>)}
-        </select>
-      </label>
-      <label className="block text-xs text-muted">Thème ({THEME_COUNT} au total)
-        <select disabled={disabled} className={field + ' mt-1'} value={tid} onChange={(e) => set({ textId: `${cat.id}/${e.target.value}` })}>
-          {cat.themes.map((t) => <option key={t.id} value={t.id}>{t.name[value.lang]}</option>)}
+    <div className={`grid gap-3 ${compact ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]'}`}>
+      <label className={`block text-xs text-muted ${compact ? 'sm:col-span-3' : ''}`}>Thème — {THEME_COUNT} au choix
+        <select disabled={disabled} className={fieldClass + ' mt-1'} value={value.textId} onChange={(e) => set({ textId: e.target.value })}>
+          {CATALOG.map((c) => (
+            <optgroup key={c.id} label={c.name[value.lang]}>
+              {c.themes.map((t) => <option key={t.id} value={`${c.id}/${t.id}`}>{t.name[value.lang]}</option>)}
+            </optgroup>
+          ))}
         </select>
       </label>
       <label className="block text-xs text-muted">Langue du texte
-        <select disabled={disabled} className={field + ' mt-1'} value={value.lang} onChange={(e) => set({ lang: e.target.value as Lang })}>
+        <select disabled={disabled} className={fieldClass + ' mt-1'} value={value.lang} onChange={(e) => set({ lang: e.target.value as Lang })}>
           <option value="fr">Français</option><option value="en">English</option>
         </select>
       </label>
-      <label className="block text-xs text-muted">Longueur
-        <select disabled={disabled} className={field + ' mt-1'} value={value.paragraphs} onChange={(e) => set({ paragraphs: Number(e.target.value) })}>
+      <label className={`block text-xs text-muted ${compact ? 'sm:col-span-2' : ''}`}>Longueur
+        <select disabled={disabled} className={fieldClass + ' mt-1'} value={value.paragraphs} onChange={(e) => set({ paragraphs: Number(e.target.value) })}>
           {LENGTHS.map((l) => <option key={l.v} value={l.v}>{l.label}</option>)}
         </select>
       </label>

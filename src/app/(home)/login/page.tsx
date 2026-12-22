@@ -5,10 +5,11 @@ import GlassCard from '@/components/ui/GlassCard'
 import { motion } from 'framer-motion'
 import { ArrowRight, Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { AuthModal } from '@/components/ui/AuthModal'
+import { useToast } from '@/context/ToastContext'
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
@@ -27,17 +28,20 @@ export default function LoginPage() {
   })
   const router = useRouter()
   const { login } = useAuth()
+  const toast = useToast()
+
+  // Arrivée après expiration de session / déconnexion forcée
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('expired')) toast.warning('Ta session a expiré ou a été fermée sur un autre appareil. Reconnecte-toi pour continuer.', 'Session terminée')
+    if (q.get('reset')) toast.success('Mot de passe modifié. Connecte-toi avec ton nouveau mot de passe.', 'Mot de passe mis à jour')
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!identifier || !password) {
-      setModal({
-        type: 'error',
-        isOpen: true,
-        title: 'Champs manquants',
-        message: 'Veuillez remplir tous les champs'
-      })
+      toast.warning(!identifier ? "Saisis ton nom d'utilisateur ou ton e-mail." : 'Saisis ton mot de passe.', 'Champ manquant')
       return
     }
 
@@ -51,20 +55,12 @@ export default function LoginPage() {
     const result = await login({ identifier, password })
 
     if (result.success) {
-      setModal({
-        type: 'success',
-        isOpen: true,
-        title: 'Connexion réussie !',
-        message: 'Redirection vers le tableau de bord...'
-      })
-      setTimeout(() => router.push('/dashboard'), 800)
+      setModal((m) => ({ ...m, isOpen: false }))
+      toast.success(`Content de te revoir, ${result.data.fullName.split(' ')[0]} !`, 'Connexion réussie')
+      router.push('/dashboard')
     } else {
-      setModal({
-        type: 'error',
-        isOpen: true,
-        title: 'Erreur de connexion',
-        message: result.error
-      })
+      setModal((m) => ({ ...m, isOpen: false }))
+      toast.error(result.error, 'Connexion impossible')
     }
   }
 

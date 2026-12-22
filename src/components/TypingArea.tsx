@@ -8,35 +8,43 @@ const Paragraph = memo(function Paragraph({ text, typed, current }: { text: stri
       {text.split('').map((ch, i) => {
         const t = typed[i]
         const cls = t === undefined ? 'text-muted/70' : t === ch ? 'text-fg' : 'rounded-sm bg-red-500/20 text-red-500 underline'
-        const caret = current && i === typed.length ? 'border-l-2 border-brand -ml-px animate-pulse' : ''
-        return <span key={i} className={`${cls} ${caret}`}>{ch}</span>
+        const isCaret = current && i === typed.length
+        return <span key={i} data-caret={isCaret || undefined} className={`${cls} ${isCaret ? 'border-l-2 border-brand -ml-px animate-pulse' : ''}`}>{ch}</span>
       })}
     </p>
   )
 })
 
 /**
- * Zone de frappe par paragraphes : le texte défile automatiquement pour garder le paragraphe en cours en haut,
- * les paragraphes terminés s'estompent en remontant.
+ * Zone de frappe par paragraphes — identique partout (solo, duel, compétition).
+ * Le joueur peut faire défiler le texte pour le relire ; dès qu'il tape, la vue suit le curseur en douceur
+ * (elle redescend progressivement avec lui) et les paragraphes terminés s'estompent.
  */
 export default function TypingArea({ paragraphs, input, height = 'h-[17rem]' }: { paragraphs: string[]; input: string; height?: string }) {
   const box = useRef<HTMLDivElement>(null)
-  // paragraphes joints par un espace : chaque bloc (sauf le dernier) porte son espace final
   const blocks = useMemo(() => paragraphs.map((p, i) => (i < paragraphs.length - 1 ? p + ' ' : p)), [paragraphs])
   const starts = useMemo(() => blocks.reduce<number[]>((a, b, i) => (a.push(i ? a[i - 1] + blocks[i - 1].length : 0), a), []), [blocks])
   let cur = starts.findLastIndex((s) => input.length >= s)
   if (cur < 0) cur = 0
-  const curEl = useRef(cur)
 
+  // À chaque frappe : le curseur est ramené dans la fenêtre (autour du tiers supérieur), même si le joueur avait fait défiler.
   useEffect(() => {
-    const el = box.current?.querySelector<HTMLElement>('[data-current]')
-    if (!el || !box.current) return
-    if (curEl.current !== cur || input.length === 0) { box.current.scrollTo({ top: Math.max(0, el.offsetTop - 12), behavior: input.length === 0 ? 'auto' : 'smooth' }); curEl.current = cur }
-  }, [cur, input.length])
+    const el = box.current
+    if (!el) return
+    const caret = el.querySelector<HTMLElement>('[data-caret]') ?? el.querySelector<HTMLElement>('[data-current]')
+    if (!caret) return
+    const top = caret.offsetTop
+    const view = el.clientHeight
+    const target = Math.max(0, top - view * 0.33)
+    if (input.length === 0) { el.scrollTo({ top: 0, behavior: 'auto' }); return }
+    const lineH = caret.offsetHeight || 36
+    const visibleTop = el.scrollTop + lineH, visibleBottom = el.scrollTop + view - lineH * 2
+    if (top < visibleTop || top > visibleBottom) el.scrollTo({ top: target, behavior: 'smooth' })
+  }, [input.length, cur])
 
   return (
-    <div className="relative rounded-2xl border border-line bg-surface shadow-xl backdrop-blur-sm">
-      <div ref={box} className={`${height} overflow-hidden px-6 py-5 font-mono text-xl leading-9 tracking-wide select-none sm:px-8 sm:text-2xl sm:leading-10`}>
+    <div className="relative rounded-2xl border border-line bg-surface shadow-xl">
+      <div ref={box} tabIndex={0} aria-label="Texte à recopier" className={`${height} overflow-y-auto px-6 py-5 font-mono text-xl leading-9 tracking-wide select-none outline-none sm:px-8 sm:text-2xl sm:leading-10`}>
         {blocks.map((b, i) => (
           <div key={i} className={i < cur ? 'opacity-40 transition-opacity duration-500' : ''}>
             <Paragraph text={b} typed={input.slice(starts[i], starts[i] + b.length)} current={i === cur} />

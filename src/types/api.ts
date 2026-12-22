@@ -19,10 +19,16 @@ export interface LoginInput {
   password: string
 }
 
+/** Données brutes d'un test solo : le serveur calcule lui-même vitesse, précision et points. */
 export interface TestResultInput {
-  wpm: number
-  accuracy: number
-  mode: 'solo' | 'duel' | 'competition'
+  typed: number
+  correct: number
+  errors: number
+  durationMs: number
+  textId?: string
+  lang?: Lang
+  paragraphs?: number
+  mode: 'solo'
 }
 
 export type ProfilePatch = Partial<Pick<TR_User, 'fullName' | 'bio' | 'avatar'>>
@@ -109,6 +115,9 @@ export interface CertificationRequirement {
   wpm: number
   accuracy: number
   tests: number
+  wins: number
+  competitionsWon: number
+  points: number
 }
 export interface CertificationLevel {
   id: CertificationLevelId
@@ -118,7 +127,7 @@ export interface CertificationLevel {
 }
 export interface CertificationProgress {
   level: CertificationLevel
-  /** 0-100 : moyenne des trois critères */
+  /** 0-100 : moyenne des critères */
   percent: number
   eligible: boolean
   criteria: { label: string; current: number; target: number; unit: string; done: boolean }[]
@@ -126,3 +135,35 @@ export interface CertificationProgress {
 }
 
 export type { DuelMode, TR_CompEntry, TR_Certificate, TR_Competition, TR_Duel, TR_LeaderboardEntry, TR_User }
+
+
+export type MatchStatus =
+  | { status: 'idle' }
+  | { status: 'waiting'; waitedMs: number; botOfferAfterMs: number; maxWaitMs: number }
+  | { status: 'expired' }
+  | { status: 'matched'; duelId: string }
+
+export interface RandomDuelInput {
+  lang: Lang
+  mode: DuelMode
+  paragraphs?: number
+  timeLimit?: number
+  textId?: string
+}
+
+/** Rappel d'une compétition à venir ou en cours à laquelle le joueur est inscrit. */
+export interface UpcomingCompetition {
+  id: string
+  name: string
+  startTime: Date
+  endTime: Date
+  status: TR_Competition['status']
+  startsInMs: number
+  /** À afficher : moins de 5 minutes avant le départ, ou épreuve en cours à commencer/reprendre. */
+  notify: boolean
+  started: boolean
+  finished: boolean
+  left: boolean
+  mode: DuelMode
+  durationSec: number
+}

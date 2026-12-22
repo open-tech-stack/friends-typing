@@ -20,13 +20,26 @@ export const authHttp: AuthApi = {
     tokenStore.clear()
   },
 
+  async logoutEverywhere() {
+    const r = await post<{ loggedOut: true }>('/auth/logout-all')
+    tokenStore.clear()
+    return r
+  },
+
   async getSession() {
     if (!tokenStore.get()) return null
     const r = await get<TR_User>('/auth/session')
     return r.success ? r.data : null
   },
 
+  async refresh() {
+    const r = await post<Session>('/auth/refresh')
+    if (!r.success) return false
+    tokenStore.set(r.data.accessToken)
+    return true
+  },
+
   requestPasswordReset: (email) => post('/auth/password-reset', { email }, { keepTokenOn401: true }),
+  confirmPasswordReset: (token, password) => post('/auth/password-reset/confirm', { token, password }, { keepTokenOn401: true }),
   checkUsername: (username) => get(`/auth/username-available?username=${enc(username.trim())}`),
 }
-

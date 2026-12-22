@@ -11,6 +11,7 @@ import { services } from '@/services'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { AuthModal } from '@/components/ui/AuthModal'
+import { useToast } from '@/context/ToastContext'
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
@@ -32,6 +33,7 @@ export default function RegisterPage() {
   })
   const router = useRouter()
   const { register } = useAuth()
+  const toast = useToast()
 
   useEffect(() => {
     const u = username.trim().toLowerCase()
@@ -47,22 +49,12 @@ export default function RegisterPage() {
     e.preventDefault()
 
     if (!fullName || !email || !password) {
-      setModal({
-        type: 'error',
-        isOpen: true,
-        title: 'Champs manquants',
-        message: 'Veuillez remplir tous les champs'
-      })
+      toast.warning(!fullName ? 'Indique ton nom complet.' : !email ? 'Indique ton adresse e-mail.' : 'Choisis un mot de passe.', 'Champ manquant')
       return
     }
 
     if (!termsAccepted) {
-      setModal({
-        type: 'error',
-        isOpen: true,
-        title: 'Conditions non acceptées',
-        message: 'Vous devez accepter les conditions d\'utilisation'
-      })
+      toast.warning("Coche la case pour accepter les conditions d'utilisation.", 'Conditions non acceptées')
       return
     }
 
@@ -76,20 +68,12 @@ export default function RegisterPage() {
     const result = await register({ email, password, fullName, username: username.trim() || undefined })
 
     if (result.success) {
-      setModal({
-        type: 'success',
-        isOpen: true,
-        title: 'Compte créé !',
-        message: `Ton identifiant : @${result.data.username} · ton code joueur : ${result.data.playerCode} (partage-le pour être défié).`
-      })
-      setTimeout(() => router.push('/dashboard'), 3200)
+      setModal((m) => ({ ...m, isOpen: false }))
+      toast.success(`Bienvenue ${result.data.fullName.split(' ')[0]} ! Ton identifiant : @${result.data.username} · ton code joueur : ${result.data.playerCode}. Partage-le pour être défié.`, 'Inscription terminée')
+      router.push('/dashboard')
     } else {
-      setModal({
-        type: 'error',
-        isOpen: true,
-        title: 'Erreur d\'inscription',
-        message: result.error
-      })
+      setModal((m) => ({ ...m, isOpen: false }))
+      toast.error(result.error, "Inscription impossible")
     }
   }
 

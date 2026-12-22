@@ -1,7 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin } from 'lucide-react'
+import { Mail, Phone, MapPin, Globe } from 'lucide-react'
+import Link from 'next/link'
 
 export default function Footer() {
   return (
@@ -45,8 +46,21 @@ export default function Footer() {
           </motion.div>
         </div>
 
-        <div className="mt-8 pt-8 border-t border-line text-center text-xs text-muted">
-          © {new Date().getFullYear()} FriendsTyping. Tous droits réservés.
+        <nav className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted" aria-label="Pied de page">
+          <Link href="/" className="hover:text-[#FE277E]">Accueil</Link>
+          <Link href="/revision" className="hover:text-[#FE277E]">Guide du clavier</Link>
+          <Link href="/about" className="hover:text-[#FE277E]">À propos</Link>
+          <Link href="/contact" className="hover:text-[#FE277E]">Contact</Link>
+          <Link href="/terms" className="hover:text-[#FE277E]">Conditions d&apos;utilisation</Link>
+        </nav>
+
+        <div className="mt-6 pt-6 border-t border-line flex flex-col items-center justify-between gap-2 text-center text-xs text-muted sm:flex-row">
+          <span>© {new Date().getFullYear()} FriendsTyping. Tous droits réservés.</span>
+          <span className="flex items-center gap-1.5">
+            <Globe size={12} />Un produit{' '}
+            <a href="https://opennumeric.com" target="_blank" rel="noopener" className="font-medium text-[#FE277E] hover:underline">OpenNumeric — opennumeric.com</a>
+            {' '}· Auteur : Nestor COMPAORE
+          </span>
         </div>
       </div>
     </motion.footer>

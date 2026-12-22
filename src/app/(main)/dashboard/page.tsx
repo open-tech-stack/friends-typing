@@ -11,6 +11,8 @@ import { useAuth } from '@/context/AuthContext'
 import { services } from '@/services'
 import type { CertificationProgress } from '@/types/api'
 import { LEVEL_COLORS } from '@/lib/certifications'
+import Avatar from '@/components/ui/Avatar'
+import CopyChip from '@/components/ui/CopyChip'
 
 export default function DashboardPage() {
   const { userData } = useAuth()
@@ -35,6 +37,31 @@ export default function DashboardPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      {userData && (
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
+          className="relative mb-8 overflow-hidden rounded-2xl border border-line bg-surface p-5 backdrop-blur-sm sm:p-6">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#FE277E]/10" />
+          <div className="relative flex flex-wrap items-center gap-4">
+            <Avatar name={userData.fullName} src={userData.avatar} size={72} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-muted">Bon retour parmi nous,</p>
+              <h1 className="truncate text-2xl font-bold sm:text-3xl">{userData.fullName}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <span className="rounded-full bg-surface-2 px-3 py-1">@{userData.username}</span>
+                <CopyChip value={userData.playerCode} />
+                <span className="rounded-full bg-[#FE277E]/10 px-3 py-1 font-medium text-[#FE277E]">{userData.stats.rank}</span>
+                {userData.role !== 'user' && <span className="rounded-full bg-brand/15 px-3 py-1 text-xs text-brand">{userData.role === 'admin' ? 'Admin' : 'Expert'}</span>}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-bold text-[#FE277E]">{userData.stats.points.toLocaleString('fr-FR')}</div>
+              <div className="text-xs text-muted">points</div>
+            </div>
+          </div>
+          <p className="relative mt-3 text-xs text-muted">Partage ton code joueur pour qu&apos;un ami te défie en duel.</p>
+        </motion.div>
+      )}
+
       {/* Section Statistiques */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -122,11 +149,11 @@ export default function DashboardPage() {
               <Swords className="text-[#FE277E] mr-3" size={24} />
               <h3 className="text-xl font-semibold">Duel</h3>
             </div>
-            <p className="text-muted mb-4">Défiez un ami par email ou trouvez un adversaire</p>
+            <p className="text-muted mb-4">Défiez un ami (pseudo, code ou e-mail) ou trouvez un adversaire</p>
             <div className="flex space-x-3">
               <Link href="/duel/challenge" className="flex-1">
                 <button className="w-full bg-[#3B556D] hover:bg-[#2A3E50] text-white py-2 px-4 rounded-lg transition-colors text-sm">
-                  Par email
+                  Défier un ami
                 </button>
               </Link>
               <Link href="/duel/random" className="flex-1">

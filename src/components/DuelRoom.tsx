@@ -9,7 +9,11 @@ import TypingArea from '@/components/TypingArea'
 import { useAuth } from '@/context/AuthContext'
 import { useMusic, useMusicSession } from '@/context/MusicContext'
 import { useTyper } from '@/hooks/useTyper'
-import { buildParagraphs, labelFor } from '@/lib/catalog'
+import { labelFor } from '@/lib/catalog'
+import { useParagraphs } from '@/hooks/useParagraphs'
+import BackButton from '@/components/ui/BackButton'
+import Modal from '@/components/ui/Modal'
+import { useToast } from '@/context/ToastContext'
 import { MODE_LABEL } from '@/lib/typing'
 import { POLL_MS, services } from '@/services'
 import type { DuelView } from '@/types/api'
@@ -38,6 +42,9 @@ export default function DuelRoom({ id }: { id: string }) {
   const [duel, setDuel] = useState<DuelView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const now = useNow()
+  const toast = useToast()
+  const [resultOpen, setResultOpen] = useState(false)
+  const wasLive = useRef(false)
 
   const load = useCallback(async () => {
     const r = await services.duels.getById(id)
@@ -47,13 +54,13 @@ export default function DuelRoom({ id }: { id: string }) {
 
   const me = userData?.id
   const slot = duel ? (duel.player1 === me ? 1 : duel.player2 === me ? 2 : 0) : 0
-  const paragraphs = useMemo(() => (duel ? buildParagraphs(duel.textId, duel.lang, duel.paragraphs) : []), [duel?.textId, duel?.lang, duel?.paragraphs]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { list: paragraphs, ready: textReady } = useParagraphs(duel?.textId, duel?.lang, duel?.paragraphs)
   const text = useMemo(() => paragraphs.join(' '), [paragraphs])
 
   const started = !!duel?.startAt && now >= duel.startAt
   const live = !!duel && (duel.status === 'in-progress' || duel.status === 'finishing')
   const myFinished = !!duel && slot > 0 && !!(slot === 1 ? duel.finishedAt1 : duel.finishedAt2)
-  const canType = live && started && slot > 0 && !myFinished
+  const canType = live && started && slot > 0 && !myFinished && textReady
   const { input, correct, errors, done } = useTyper(text, canType, useCallback(() => keyClick(), [keyClick]))
 
   useMusicSession(live && slot > 0, duel?.musicId)
@@ -81,7 +88,15 @@ export default function DuelRoom({ id }: { id: string }) {
     services.duels.progress(duel.id, me!, { typed: input.length, correct, errors, finished: true }).then((r) => r.success && setDuel(r.data))
   }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (duel?.status === 'completed') void refresh() }, [duel?.status]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!duel) return
+    if (duel.status === 'in-progress' || duel.status === 'finishing') wasLive.current = true
+    if (duel.status === 'completed') {
+      void refresh()
+      // Fenêtre de résultat seulement si le joueur vient de vivre la fin du duel
+      if (wasLive.current && slot > 0) { setResultOpen(true); wasLive.current = false }
+    }
+  }, [duel?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <div className="container mx-auto px-4 py-12 text-center"><p className="mb-4 text-red-400">{error}</p><Link href="/duel" className="text-brand">Retour aux duels</Link></div>
   if (!duel || !userData) return <div className="flex h-[50vh] items-center justify-center text-muted"><Loader2 className="animate-spin" /></div>
@@ -97,12 +112,15 @@ export default function DuelRoom({ id }: { id: string }) {
   const count = duel.startAt ? Math.ceil((duel.startAt - now) / 1000) : 0
 
   const header = (
+    <>
+    <BackButton href="/duel" label="Retour aux duels" className="mb-3 -ml-3" />
     <div className="mb-6 flex flex-wrap items-center gap-3">
       <Swords className="text-brand" size={28} />
       <h1 className="text-xl font-bold sm:text-2xl">{duel.player1Name} <span className="text-muted">vs</span> {duel.player2Name}</h1>
       <span className="rounded-full bg-surface-2 px-3 py-1 text-xs">{label.category} · {label.theme}</span>
       <span className="rounded-full bg-brand/10 px-3 py-1 text-xs text-brand">{MODE_LABEL[duel.mode]}{duel.mode === 'timed' ? ` ${duel.timeLimit}s` : ''}</span>
     </div>
+    </>
   )
 
   // ---- Invitation en attente
@@ -143,15 +161,36 @@ export default function DuelRoom({ id }: { id: string }) {
     const rows: [string, string | number, string | number][] = [
       ['Vitesse (MPM)', duel.wpm1, duel.wpm2], ['Précision', `${duel.accuracy1}%`, `${duel.accuracy2}%`], ['Erreurs', duel.errors1, duel.errors2],
       ['Progression', `${Math.round((duel.progress1 / total) * 100)}%`, `${Math.round((duel.progress2 / total) * 100)}%`],
+      ['Points gagnés', `+${duel.points1 ?? 0}`, `+${duel.points2 ?? 0}`],
       ['Temps', duel.finishedAt1 && duel.startAt ? `${Math.round((duel.finishedAt1 - duel.startAt) / 1000)} s` : '—', duel.finishedAt2 && duel.startAt ? `${Math.round((duel.finishedAt2 - duel.startAt) / 1000)} s` : '—'],
     ]
     const won = duel.winner === me
+    const verdict = !duel.winner ? 'Égalité' : slot === 0 ? `${duel.winner === duel.player1 ? duel.player1Name : duel.player2Name} gagne` : won ? 'Victoire !' : 'Défaite'
+    const myPoints = (slot === 1 ? duel.points1 : duel.points2) ?? 0
+    const nobodyTyped = duel.progress1 === 0 && duel.progress2 === 0
     return (
       <div className="container mx-auto max-w-3xl px-4 py-8">
         {header}
+        <Modal open={resultOpen} onClose={() => setResultOpen(false)} title={verdict} size="max-w-md">
+          <div className="text-center">
+            <Trophy className={`mx-auto mb-3 ${won ? 'text-yellow-400' : 'text-muted'}`} size={48} />
+            <p className="text-muted">
+              {nobodyTyped ? "Personne n'a tapé : aucun point attribué." : won ? `Bien joué ! Tu bats ${oppName}.` : duel.winner ? `${oppName} remporte ce duel. Revanche ?` : 'Match nul, belle bataille.'}
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <div className="rounded-xl bg-surface-2 p-3"><div className="text-2xl font-bold">{slot === 1 ? duel.wpm1 : duel.wpm2}</div><div className="text-muted">MPM</div></div>
+              <div className="rounded-xl bg-surface-2 p-3"><div className="text-2xl font-bold text-brand">+{myPoints}</div><div className="text-muted">points</div></div>
+            </div>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button onClick={() => setResultOpen(false)} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-[#E21D6D]">Voir les stats des deux joueurs</button>
+              <Link href="/duel" className="rounded-lg border border-line-strong px-4 py-2 text-sm hover:bg-surface-2">Retour aux duels</Link>
+            </div>
+          </div>
+        </Modal>
         <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="rounded-2xl border border-line bg-surface p-6 text-center backdrop-blur sm:p-8">
           <Trophy className={`mx-auto mb-2 ${duel.winner ? (won || slot === 0 ? 'text-yellow-400' : 'text-muted') : 'text-muted'}`} size={44} />
-          <h2 className="text-2xl font-bold">{!duel.winner ? 'Égalité' : slot === 0 ? `${duel.winner === duel.player1 ? duel.player1Name : duel.player2Name} gagne` : won ? 'Victoire !' : 'Défaite'}</h2>
+          <h2 className="text-2xl font-bold">{verdict}</h2>
+          {nobodyTyped && <p className="mt-1 text-sm text-muted">Personne n&apos;a tapé : aucun point ni victoire n&apos;est attribué.</p>}
           <div className="mt-6 overflow-hidden rounded-xl border border-line text-sm">
             <div className="grid grid-cols-3 bg-surface-2 px-4 py-2 font-medium"><span /><span className={duel.winner === duel.player1 ? 'text-brand' : ''}>{duel.player1Name}</span><span className={duel.winner === duel.player2 ? 'text-brand' : ''}>{duel.player2Name}</span></div>
             {rows.map(([k, a, b]) => <div key={k} className="grid grid-cols-3 border-t border-line px-4 py-2"><span className="text-muted">{k}</span><span>{a}</span><span>{b}</span></div>)}
@@ -191,6 +230,11 @@ export default function DuelRoom({ id }: { id: string }) {
           )}
         </AnimatePresence>
       </div>
+      {!started && slot === 1 && (
+        <div className="mt-4 text-center">
+          <button onClick={async () => { const r = await services.duels.cancel(duel.id, me!); if (r.success) { toast.info('Duel annulé.'); router.push('/duel') } else toast.error(r.error) }} className="rounded-lg border border-line-strong px-4 py-2 text-sm hover:bg-surface-2">Annuler le duel</button>
+        </div>
+      )}
       <p className="mt-3 text-center text-sm text-muted">
         {slot === 0 ? 'Tu regardes ce duel en direct.' : myFinished ? 'Terminé ! Les résultats arrivent…' : started ? 'Tape le texte, le défilement suit ton paragraphe.' : 'Prépare-toi…'}
       </p>

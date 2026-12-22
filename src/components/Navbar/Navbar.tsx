@@ -6,10 +6,21 @@ import Link from 'next/link'
 import Image from 'next/image'
 import AnimatedButton from '@/components/ui/AnimatedButton'
 import ThemeToggle from '@/components/ui/ThemeToggle'
-import { Menu, X, Home, Info, Mail, Keyboard } from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { Menu, X, Home, Info, Mail, BookOpen, Sparkles } from 'lucide-react'
+
+const LINKS = [
+  { href: '/', label: 'Accueil', icon: Home },
+  { href: '/#fonctionnalites', label: 'Fonctionnalités', icon: Sparkles },
+  { href: '/revision', label: 'Guide du clavier', icon: BookOpen },
+  { href: '/about', label: 'À propos', icon: Info },
+  { href: '/contact', label: 'Contact', icon: Mail },
+]
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const pathname = usePathname()
+  const isActive = (href: string) => href === '/' ? pathname === '/' : !href.includes('#') && (pathname === href || pathname.startsWith(href + '/'))
 
   return (
     <motion.header 
@@ -26,7 +37,7 @@ export default function Navbar() {
             <div className="relative w-32 h-10">
               <Image 
                 src="/images/tr01.png" 
-                alt="TypeRace Logo" 
+                alt="FriendsTyping" 
                 width={60}
                 height={60}
                 className="object-contain"
@@ -36,19 +47,13 @@ export default function Navbar() {
           </Link>
 
           {/* Navigation desktop */}
-          <nav className="hidden md:flex items-center space-x-6">
-            <Link href="/" className="flex items-center text-sm font-medium hover:text-[#FE277E] transition-colors">
-              Accueil
-            </Link>
-            <Link href="/revision" className="flex items-center text-sm font-medium hover:text-[#FE277E] transition-colors">
-               Révision
-            </Link>
-            <Link href="/about" className="flex items-center text-sm font-medium hover:text-[#FE277E] transition-colors">
-              À propos
-            </Link>
-            <Link href="/contact" className="flex items-center text-sm font-medium hover:text-[#FE277E] transition-colors">
-               Contact
-            </Link>
+          <nav className="hidden md:flex items-center space-x-1" aria-label="Navigation principale">
+            {LINKS.map((l) => (
+              <Link key={l.href} href={l.href} aria-current={isActive(l.href) ? 'page' : undefined}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${isActive(l.href) ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:text-[#FE277E] hover:bg-surface-2'}`}>
+                {l.label}
+              </Link>
+            ))}
           </nav>
 
           {/* Bouton connexion */}
@@ -61,7 +66,7 @@ export default function Navbar() {
             </Link>
             
             {/* Menu mobile */}
-            <button 
+            <button aria-label="Menu" aria-expanded={mobileMenuOpen}
               className="md:hidden p-2 text-muted hover:text-fg focus:outline-none"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
@@ -79,27 +84,12 @@ export default function Navbar() {
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <Link 
-              href="/" 
-              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-surface-2 flex items-center"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Home className="mr-2" size={18} /> Accueil
-            </Link>
-            <Link 
-              href="/about" 
-              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-surface-2 flex items-center"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Info className="mr-2" size={18} /> À propos
-            </Link>
-            <Link 
-              href="/contact" 
-              className="block px-3 py-2 rounded-md text-base font-medium hover:text-[#FE277E] hover:bg-surface-2 flex items-center"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Mail className="mr-2" size={18} /> Contact
-            </Link>
+            {LINKS.map((l) => (
+              <Link key={l.href} href={l.href} onClick={() => setMobileMenuOpen(false)} aria-current={isActive(l.href) ? 'page' : undefined}
+                className={`flex items-center rounded-md px-3 py-2 text-base font-medium hover:bg-surface-2 ${isActive(l.href) ? 'bg-[#FE277E]/10 text-[#FE277E]' : 'hover:text-[#FE277E]'}`}>
+                <l.icon className="mr-2" size={18} /> {l.label}
+              </Link>
+            ))}
           </motion.div>
         )}
       </div>

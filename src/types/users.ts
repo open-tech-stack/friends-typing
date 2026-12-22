@@ -85,6 +85,9 @@ export interface TR_Duel {
   /** Vitesse cible de l'adversaire simulé. */
   botWpm?: number;
   settled?: boolean;
+  /** Points gagnés par chaque joueur (renseignés au règlement). */
+  points1?: number;
+  points2?: number;
 }
 
 export interface TR_CompEntry {
@@ -96,6 +99,8 @@ export interface TR_CompEntry {
   accuracy: number;
   startedAt?: number;
   finishedAt?: number;
+  /** Le joueur a quitté l'épreuve (son score reste compté). */
+  leftAt?: number;
 }
 
 export interface TR_Competition {

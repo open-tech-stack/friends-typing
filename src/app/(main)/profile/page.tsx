@@ -3,7 +3,12 @@
 import { motion } from 'framer-motion'
 import { User, Trophy, Zap, Clock, Activity, Edit, Swords, Award } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Avatar from '@/components/ui/Avatar'
+import BackButton from '@/components/ui/BackButton'
+import CopyChip from '@/components/ui/CopyChip'
+import { useToast } from '@/context/ToastContext'
+import { imageToAvatar } from '@/lib/image'
 import { useAuth } from '@/context/AuthContext'
 import { LEVEL_COLORS, levelById } from '@/lib/certifications'
 import { services } from '@/services'
@@ -16,6 +21,9 @@ export default function ProfilePage() {
   const [error, setError] = useState<string | null>(null)
   const [certs, setCerts] = useState<TR_Certificate[]>([])
   const [duels, setDuels] = useState<DuelView[]>([])
+  const toast = useToast()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [avatarBusy, setAvatarBusy] = useState(false)
 
   useEffect(() => {
     if (!me) return
@@ -42,14 +50,34 @@ export default function ProfilePage() {
 
   const save = async () => {
     const r = await services.users.updateProfile(me.id, { fullName: form.name, bio: form.bio })
-    if (!r.success) return setError(r.error)
+    if (!r.success) { toast.error(r.error); return setError(r.error) }
     setError(null)
     setIsEditing(false)
     await refresh()
+    toast.success('Ton profil a été mis à jour.', 'Profil enregistré')
+  }
+
+  const changeAvatar = async (file?: File) => {
+    if (!file) return
+    setAvatarBusy(true)
+    try {
+      const url = await imageToAvatar(file)
+      const r = await services.users.updateProfile(me.id, { avatar: url })
+      if (!r.success) throw new Error(r.error)
+      await refresh()
+      toast.success('Ta photo de profil a été mise à jour.', 'Photo enregistrée')
+    } catch (e) { toast.error((e as Error).message, 'Photo non enregistrée') }
+    setAvatarBusy(false)
+    if (fileRef.current) fileRef.current.value = ''
+  }
+  const removeAvatar = async () => {
+    const r = await services.users.updateProfile(me.id, { avatar: '' })
+    if (r.success) { await refresh(); toast.info('Photo supprimée.') } else toast.error(r.error)
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-6">
+      <BackButton href="/dashboard" label="Retour à l'accueil" className="-ml-3 mb-2" />
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -81,8 +109,11 @@ export default function ProfilePage() {
           >
             <div className="bg-surface border border-line rounded-xl p-6 backdrop-blur-sm mb-6">
               <div className="flex flex-col items-center mb-6">
-                <div className="w-24 h-24 bg-[#FE277E]/10 rounded-full flex items-center justify-center mb-4">
-                  <User className="text-[#FE277E]" size={36} />
+                <Avatar name={me.fullName} src={me.avatar} size={96} className="mb-3" />
+                <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => changeAvatar(e.target.files?.[0])} />
+                <div className="mb-4 flex gap-2 text-xs">
+                  <button disabled={avatarBusy} onClick={() => fileRef.current?.click()} className="rounded-lg border border-line-strong px-3 py-1 hover:bg-surface-2 disabled:opacity-60">{avatarBusy ? 'Envoi…' : me.avatar ? 'Changer la photo' : 'Ajouter une photo'}</button>
+                  {me.avatar && <button onClick={removeAvatar} className="rounded-lg px-3 py-1 text-muted hover:bg-surface-2">Supprimer</button>}
                 </div>
                 
                 {isEditing ? (
@@ -97,7 +128,7 @@ export default function ProfilePage() {
                   <h2 className="text-xl font-bold">{userData.name}</h2>
                 )}
                 {!isEditing && (
-                  <p className="text-sm text-muted">@{me.username} · <span className="font-mono">{me.playerCode}</span>{me.role !== 'user' && <span className="ml-2 rounded-full bg-brand/15 px-2 py-0.5 text-xs text-brand">{me.role === 'admin' ? 'Admin' : 'Expert'}</span>}</p>
+                  <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted">@{me.username} <CopyChip value={me.playerCode} />{me.role !== 'user' && <span className="ml-2 rounded-full bg-brand/15 px-2 py-0.5 text-xs text-brand">{me.role === 'admin' ? 'Admin' : 'Expert'}</span>}</p>
                 )}
                 
                 <span className="bg-[#FE277E]/10 text-[#FE277E] text-sm px-3 py-1 rounded-full">

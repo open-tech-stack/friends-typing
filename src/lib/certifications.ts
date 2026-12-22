@@ -1,11 +1,11 @@
 import type { CertificationLevel } from '@/types/api'
 
-/** Seuils des certifications (partagés plus tard avec le backend). */
+/** Seuils des certifications (miroir de l'API ; la source de vérité reste `GET /certifications/progress`). */
 export const CERTIFICATION_LEVELS: CertificationLevel[] = [
-  { id: 'bronze', title: 'Dactylo Initié', description: 'Les bases sont posées : frappe régulière et précise.', requirement: { wpm: 25, accuracy: 85, tests: 5 } },
-  { id: 'silver', title: 'Dactylo Confirmé', description: 'Une frappe fluide qui tient dans la durée.', requirement: { wpm: 45, accuracy: 90, tests: 15 } },
-  { id: 'gold', title: 'Dactylo Expert', description: 'Vitesse et précision de niveau professionnel.', requirement: { wpm: 70, accuracy: 94, tests: 40 } },
-  { id: 'platinum', title: 'Maître Dactylo', description: "L'élite : rapidité exceptionnelle et quasi-sans-faute.", requirement: { wpm: 100, accuracy: 96, tests: 80 } },
+  { id: 'bronze', title: 'Dactylo Initié', description: 'Les bases sont posées : frappe régulière, précise et premières victoires.', requirement: { wpm: 30, accuracy: 90, tests: 15, wins: 3, competitionsWon: 0, points: 400 } },
+  { id: 'silver', title: 'Dactylo Confirmé', description: 'Une frappe fluide qui tient dans la durée et gagne ses duels.', requirement: { wpm: 50, accuracy: 93, tests: 40, wins: 12, competitionsWon: 0, points: 1500 } },
+  { id: 'gold', title: 'Dactylo Expert', description: 'Vitesse et précision de niveau professionnel, vainqueur de compétition.', requirement: { wpm: 75, accuracy: 95, tests: 100, wins: 30, competitionsWon: 1, points: 6000 } },
+  { id: 'platinum', title: 'Maître Dactylo', description: "L'élite : rapidité exceptionnelle, quasi-sans-faute et palmarès solide.", requirement: { wpm: 105, accuracy: 97, tests: 200, wins: 75, competitionsWon: 3, points: 16000 } },
 ]
 
 export const levelById = (id: string) => CERTIFICATION_LEVELS.find((l) => l.id === id)

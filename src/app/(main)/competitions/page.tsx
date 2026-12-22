@@ -1,80 +1,112 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { Calendar, Clock, Plus, Trophy, Users, Zap } from 'lucide-react'
+import { Calendar, ChevronRight, Plus, Search, Trophy, Users, Zap } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import BackButton from '@/components/ui/BackButton'
+import { Skeleton } from '@/components/ui/Spinner'
 import { useAuth } from '@/context/AuthContext'
 import { labelFor } from '@/lib/catalog'
-import { MODE_LABEL } from '@/lib/typing'
 import { STATUS_LABEL, STATUS_STYLE } from '@/lib/competitionUi'
+import { MODE_LABEL } from '@/lib/typing'
 import { services } from '@/services'
 import type { TR_Competition } from '@/types/api'
 
-function Card({ c, me, i }: { c: TR_Competition; me?: string; i: number }) {
+type Tab = 'mine' | 'live' | 'open' | 'done'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'mine', label: 'Mes compétitions' }, { id: 'live', label: 'En cours' }, { id: 'open', label: 'À venir' }, { id: 'done', label: 'Terminées' },
+]
+const when = (d: Date) => d.toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** Ligne compacte : tout l'essentiel sur une ligne, un seul clic pour ouvrir. */
+function Row({ c, me }: { c: TR_Competition; me?: string }) {
   const l = labelFor(c.textId, c.lang)
   const joined = !!me && c.participants.includes(me)
+  const cta = joined ? (c.status === 'in-progress' ? 'Participer' : c.status === 'completed' ? 'Résultats' : 'Ouvrir') : c.status === 'registration' ? "S'inscrire" : 'Voir'
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} whileHover={{ y: -4 }} className="flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-sm backdrop-blur-sm">
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <h3 className="text-lg font-semibold">{c.name}</h3>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+    <Link href={`/competitions/${c.id}`} className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition hover:border-brand/40 hover:bg-surface-2 sm:p-4">
+      <span className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:flex ${c.status === 'in-progress' ? 'bg-brand/15 text-brand' : 'bg-surface-2 text-muted'}`}>{c.status === 'in-progress' ? <Zap size={18} /> : <Trophy size={18} />}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="truncate font-semibold">{c.name}</h3>
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+          {joined && <span className="rounded-full bg-green-500/15 px-2 py-0.5 text-[11px] text-green-600 dark:text-green-400">Inscrit</span>}
+        </div>
+        <p className="mt-0.5 truncate text-xs text-muted">{l.theme} · {MODE_LABEL[c.mode]} · <Calendar size={11} className="mb-0.5 inline" /> {when(c.startTime)} · <Users size={11} className="mb-0.5 inline" /> {c.participants.length}{c.settings.maxParticipants ? `/${c.settings.maxParticipants}` : ''}</p>
       </div>
-      <p className="mb-4 text-sm text-muted">{l.category} · {l.theme} · {MODE_LABEL[c.mode]}</p>
-      <div className="mb-5 space-y-2 text-sm">
-        <div className="flex items-center gap-2"><Users size={15} className="text-[#3B556D]" />{c.participants.length}{c.settings.maxParticipants ? ` / ${c.settings.maxParticipants}` : ''} inscrits</div>
-        <div className="flex items-center gap-2"><Calendar size={15} className="text-[#3B556D]" />Départ : {c.startTime.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</div>
-        <div className="flex items-center gap-2"><Clock size={15} className="text-[#3B556D]" />Inscriptions jusqu&apos;au {c.registrationEnd.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</div>
-        {c.tags?.[0] && <div className="flex items-center gap-2"><Trophy size={15} className="text-yellow-500" />{c.tags[0]}</div>}
-      </div>
-      <Link href={`/competitions/${c.id}`} className={`mt-auto block rounded-lg py-2 text-center text-sm font-medium transition-colors ${joined || c.status !== 'registration' ? 'border border-line-strong hover:bg-surface-2' : 'bg-brand text-white hover:bg-[#E21D6D]'}`}>
-        {joined ? (c.status === 'in-progress' ? 'Participer' : 'Voir ma compétition') : c.status === 'registration' ? "S'inscrire" : 'Voir les détails'}
-      </Link>
-    </motion.div>
+      <span className={`hidden shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium sm:block ${!joined && c.status === 'registration' ? 'bg-brand text-white' : 'border border-line-strong'}`}>{cta}</span>
+      <ChevronRight size={18} className="shrink-0 text-muted transition group-hover:translate-x-0.5" />
+    </Link>
   )
 }
 
 export default function CompetitionsPage() {
   const { userData } = useAuth()
-  const [all, setAll] = useState<TR_Competition[]>([])
+  const [all, setAll] = useState<TR_Competition[] | null>(null)
   const [canCreate, setCanCreate] = useState(false)
+  const [tab, setTab] = useState<Tab | null>(null)
+  const [q, setQ] = useState('')
+
   useEffect(() => {
-    const load = () => services.competitions.list().then(setAll)
+    const load = () => document.visibilityState === 'visible' && services.competitions.list().then(setAll)
     load()
-    const t = setInterval(load, 5000)
+    const t = setInterval(load, 8000)
     return () => clearInterval(t)
   }, [])
   useEffect(() => { if (userData) services.competitions.canCreate(userData.id).then(setCanCreate) }, [userData])
 
-  const live = all.filter((c) => c.status === 'in-progress')
-  const open = all.filter((c) => ['registration', 'upcoming', 'scheduled'].includes(c.status))
-  const done = all.filter((c) => c.status === 'completed').slice(-3).reverse()
-  const st = userData?.stats
+  const me = userData?.id
+  const groups = useMemo(() => {
+    const list = all ?? []
+    const sorted = (a: TR_Competition, b: TR_Competition) => +a.startTime - +b.startTime
+    return {
+      mine: list.filter((c) => me && c.participants.includes(me) && c.status !== 'cancelled' && c.status !== 'completed').sort(sorted),
+      live: list.filter((c) => c.status === 'in-progress').sort(sorted),
+      open: list.filter((c) => ['registration', 'upcoming', 'scheduled'].includes(c.status)).sort(sorted),
+      done: list.filter((c) => c.status === 'completed').sort((a, b) => +b.endTime - +a.endTime).slice(0, 20),
+    } satisfies Record<Tab, TR_Competition[]>
+  }, [all, me])
+
+  // Onglet par défaut : mes compétitions s'il y en a, sinon en cours, sinon à venir
+  const active: Tab = tab ?? (groups.mine.length ? 'mine' : groups.live.length ? 'live' : 'open')
+  const shown = groups[active].filter((c) => !q.trim() || `${c.name} ${labelFor(c.textId, c.lang).theme}`.toLowerCase().includes(q.trim().toLowerCase()))
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-8 flex flex-wrap items-center gap-3">
-          <Trophy className="text-brand" size={32} />
-          <h1 className="text-3xl font-bold">Compétitions</h1>
-          <div className="ml-auto flex gap-3">
-            <Link href="/competitions/join" className="flex items-center gap-2 rounded-lg bg-brand px-5 py-2 text-white hover:bg-[#E21D6D]"><Users size={18} />Rejoindre</Link>
-            {canCreate && <Link href="/competitions/create" className="flex items-center gap-2 rounded-lg border border-brand px-5 py-2 text-brand hover:bg-brand/10"><Plus size={18} />Créer</Link>}
+    <div className="container mx-auto px-4 py-6">
+      <div className="mx-auto max-w-4xl">
+        <BackButton href="/dashboard" label="Retour à l'accueil" className="-ml-3 mb-2" />
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <Trophy className="text-brand" size={30} />
+          <h1 className="text-2xl font-bold sm:text-3xl">Compétitions</h1>
+          <div className="ml-auto flex gap-2">
+            <Link href="/competitions/join" className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm text-white hover:bg-[#E21D6D]"><Users size={16} />Rejoindre avec un code</Link>
+            {canCreate && <Link href="/competitions/create" className="flex items-center gap-2 rounded-lg border border-brand px-4 py-2 text-sm text-brand hover:bg-brand/10"><Plus size={16} />Créer</Link>}
           </div>
         </div>
-        {!canCreate && <p className="mb-6 rounded-xl border border-line bg-surface p-3 text-sm text-muted">Les compétitions sont organisées par l&apos;administrateur et par les experts (certification Or ou Platine). <Link href="/certifications" className="text-brand">Voir ma progression</Link></p>}
 
-        {live.length > 0 && (<section className="mb-10"><h2 className="mb-4 flex items-center gap-2 text-xl font-semibold"><Zap className="text-brand" size={22} />En cours</h2><div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{live.map((c, i) => <Card key={c.id} c={c} me={userData?.id} i={i} />)}</div></section>)}
-        <section className="mb-10"><h2 className="mb-4 flex items-center gap-2 text-xl font-semibold"><Calendar className="text-[#3B556D]" size={22} />À venir</h2>
-          {open.length ? <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{open.map((c, i) => <Card key={c.id} c={c} me={userData?.id} i={i} />)}</div> : <p className="text-muted">Aucune compétition programmée pour le moment.</p>}</section>
-        {done.length > 0 && (<section className="mb-10"><div className="mb-4 flex items-center"><h2 className="text-xl font-semibold">Terminées récemment</h2><Link href="/competitions/history" className="ml-auto text-sm text-brand">Mon historique</Link></div><div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{done.map((c, i) => <Card key={c.id} c={c} me={userData?.id} i={i} />)}</div></section>)}
-
-        <section className="rounded-2xl border border-line bg-surface p-6 backdrop-blur-sm">
-          <h2 className="mb-5 flex items-center gap-2 text-xl font-semibold"><Trophy className="text-yellow-500" size={22} />Mes performances</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {[['Victoires', st?.competitionsWon ?? 0], ['Meilleure vitesse', `${st?.bestWpm ?? 0} MPM`], ['Précision max', `${st?.bestAccuracy ?? 0}%`], ['Rang', st?.rank ?? 'Bronze']].map(([k, v]) => <div key={k as string} className="rounded-xl bg-sunken p-4"><p className="mb-1 text-sm text-muted">{k}</p><p className="text-2xl font-bold">{v}</p></div>)}
+        <div role="tablist" className="mb-4 flex flex-wrap items-center gap-2">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={active === t.id} onClick={() => setTab(t.id)}
+              className={`rounded-full px-4 py-1.5 text-sm transition ${active === t.id ? 'bg-brand text-white' : 'border border-line hover:bg-surface-2'}`}>
+              {t.label}{all && <span className={`ml-1.5 text-xs ${active === t.id ? 'text-white/80' : 'text-muted'}`}>{groups[t.id].length}</span>}
+            </button>
+          ))}
+          <div className="relative ml-auto w-full sm:w-56">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" aria-label="Rechercher une compétition" className="w-full rounded-full border border-line-strong bg-transparent py-1.5 pl-8 pr-3 text-sm outline-none focus:ring-2 focus:ring-brand/40" />
           </div>
-        </section>
+        </div>
+
+        <div className="space-y-2">
+          {!all ? <><Skeleton className="h-16" /><Skeleton className="h-16" /><Skeleton className="h-16" /></>
+            : shown.length ? shown.map((c) => <Row key={c.id} c={c} me={me} />)
+            : <p className="rounded-xl border border-line bg-surface p-6 text-center text-muted">{q ? 'Aucun résultat pour cette recherche.' : active === 'mine' ? 'Tu n’es inscrit à aucune compétition à venir.' : active === 'live' ? 'Aucune compétition en cours.' : active === 'open' ? 'Aucune compétition programmée pour le moment.' : 'Aucune compétition terminée.'}</p>}
+        </div>
+
+        <p className="mt-6 text-xs text-muted">
+          {canCreate ? '' : <>Les compétitions sont organisées par l&apos;administrateur et par les experts (certification Or ou Platine). <Link href="/certifications" className="text-brand">Voir ma progression</Link>. </>}
+          <Link href="/competitions/history" className="text-brand">Mon historique</Link>
+        </p>
       </div>
     </div>
   )

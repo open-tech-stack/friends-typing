@@ -5,6 +5,10 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import TextPicker, { type TextChoice } from '@/components/TextPicker'
 import { useAuth } from '@/context/AuthContext'
+import BackButton from '@/components/ui/BackButton'
+import DurationField from '@/components/DurationField'
+import { useParagraphs } from '@/hooks/useParagraphs'
+import { useToast } from '@/context/ToastContext'
 import { BUILTIN_TRACKS, useMusic } from '@/context/MusicContext'
 import { services } from '@/services'
 import type { DuelMode, TR_Competition } from '@/types/api'
@@ -23,7 +27,10 @@ export default function CreateCompetitionPage() {
   const [description, setDescription] = useState('')
   const [choice, setChoice] = useState<TextChoice>({ textId: 'technologie/ia', lang: 'fr', paragraphs: 0 })
   const [mode, setMode] = useState<DuelMode>('timed')
-  const [durationSec, setDurationSec] = useState(120)
+  const [durationSec, setDurationSec] = useState<number | null>(120)
+  const toast = useToast()
+  const { list: paras } = useParagraphs(choice.textId, choice.lang, choice.paragraphs)
+  const totalChars = paras.join(' ').length
   const [regStart, setRegStart] = useState(plus(0))
   const [regEnd, setRegEnd] = useState(plus(24))
   const [start, setStart] = useState(plus(25))
@@ -52,14 +59,16 @@ export default function CreateCompetitionPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (mode === 'timed' && !durationSec) return void toast.warning("La durée saisie n'est pas réaliste pour la longueur de ce texte.", 'Durée invalide')
+    if (new Date(regEnd) > new Date(start)) return void toast.warning("Les inscriptions doivent se terminer avant le départ.", 'Calendrier incohérent')
     setBusy(true)
     const iso = (v: string) => new Date(v).toISOString()
     const r = await services.competitions.create(userData!.id, {
-      name, description, ...choice, mode, durationSec: mode === 'timed' ? durationSec : 0, registrationStart: iso(regStart), registrationEnd: iso(regEnd), startTime: iso(start),
+      name, description, ...choice, mode, durationSec: mode === 'timed' ? durationSec ?? 0 : 0, registrationStart: iso(regStart), registrationEnd: iso(regEnd), startTime: iso(start),
       endTime: end ? iso(end) : undefined, isPrivate, prize: prize || undefined, maxParticipants: max || undefined, musicId,
     })
     setBusy(false)
-    if (r.success) setCreated(r.data); else setError(r.error)
+    if (r.success) { setCreated(r.data); toast.success(`« ${r.data.name} » est programmée.`, 'Compétition créée') } else { setError(r.error); toast.error(r.error, 'Création impossible') }
   }
 
   if (created) {
@@ -77,7 +86,8 @@ export default function CreateCompetitionPage() {
   const card = 'rounded-2xl border border-line bg-surface p-5 backdrop-blur-sm'
   const lab = 'block text-xs text-muted'
   return (
-    <form onSubmit={submit} className="container mx-auto max-w-3xl space-y-5 px-4 py-8">
+    <form onSubmit={submit} className="container mx-auto max-w-3xl space-y-5 px-4 py-6">
+      <BackButton href="/competitions" label="Retour aux compétitions" className="-ml-3" />
       <div className="flex items-center gap-3"><Trophy className="text-brand" size={30} /><h1 className="text-3xl font-bold">Créer une compétition</h1></div>
 
       <section className={card + ' space-y-3'}>
@@ -104,7 +114,7 @@ export default function CreateCompetitionPage() {
           ))}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {mode === 'timed' && <label className={lab}>Durée de l&apos;épreuve (secondes)<input type="number" min={30} max={1800} className={input + ' mt-1'} value={durationSec} onChange={(e) => setDurationSec(Number(e.target.value))} /></label>}
+          {mode === 'timed' && <DurationField totalChars={totalChars} initial={120} onChange={setDurationSec} />}
           <label className={lab}>Musique de la compétition
             <select className={input + ' mt-1'} value={musicId} onChange={(e) => setMusicId(e.target.value)}>
               {BUILTIN_TRACKS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

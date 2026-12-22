@@ -5,6 +5,8 @@ import { Settings, Palette, Keyboard, Bell, Shield, Mail } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
+import BackButton from '@/components/ui/BackButton'
+import { useToast } from '@/context/ToastContext'
 import { services } from '@/services'
 import { useTheme } from '@/context/ThemeContext'
 import type { PreferencesPatch, PrivacyPatch } from '@/types/api'
@@ -17,13 +19,16 @@ export default function SettingsPage() {
   const router = useRouter()
   const { userData, refresh, logout } = useAuth()
   const [saved, setSaved] = useState(false)
+  const toast = useToast()
   const { mode: theme, setMode, setAnimations } = useTheme()
   const keyboardLayout = userData?.preferences.keyboardLayout ?? 'azerty'
 
   const savePrefs = async (patch: PreferencesPatch) => {
     if (!userData) return
-    await services.users.updatePreferences(userData.id, patch)
+    const r = await services.users.updatePreferences(userData.id, patch)
+    if (!r.success) return void toast.error(r.error)
     await refresh()
+    toast.success('Préférences enregistrées.')
     setSaved(true)
     setTimeout(() => setSaved(false), 1500)
   }
@@ -34,9 +39,18 @@ export default function SettingsPage() {
   }
   const deleteAccount = async () => {
     if (!userData || !window.confirm('Supprimer définitivement ton compte et tes certificats ?')) return
-    await services.users.deleteAccount(userData.id)
+    const r = await services.users.deleteAccount(userData.id)
+    if (!r.success) return void toast.error(r.error)
+    toast.info('Ton compte a été supprimé.', 'Au revoir')
     await logout()
     router.replace('/register')
+  }
+  const logoutAll = async () => {
+    const r = await services.auth.logoutEverywhere()
+    if (!r.success) return void toast.error(r.error)
+    toast.success('Toutes tes sessions ont été fermées.', 'Déconnecté partout')
+    await logout()
+    router.replace('/login')
   }
   const [notifications, setNotifications] = useState({
     email: true,
@@ -53,7 +67,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-6">
+      <BackButton href="/dashboard" label="Retour à l'accueil" className="-ml-3 mb-2" />
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -329,6 +344,12 @@ export default function SettingsPage() {
                         className="flex-1 bg-surface border border-line rounded-lg px-4 py-3 text-muted"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-medium mb-2">Sécurité de la session</h3>
+                    <p className="text-muted mb-3">Si tu as utilisé un appareil partagé ou perdu un téléphone, ferme toutes tes sessions ouvertes.</p>
+                    <button onClick={logoutAll} className="rounded-lg border border-line-strong px-5 py-2.5 hover:bg-surface-2">Se déconnecter de tous les appareils</button>
                   </div>
 
                   <div>

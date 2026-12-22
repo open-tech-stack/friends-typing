@@ -1,12 +1,11 @@
 import type {
   CertificationProgress, ChallengeInput, CompetitionProgressInput, CreateCompetitionInput, DuelView, LoginInput, OnlineUser,
-  PreferencesPatch, PrivacyPatch, ProfilePatch, PublicProfile, RegisterInput, Result, TestResultInput,
+  MatchStatus, PreferencesPatch, PrivacyPatch, ProfilePatch, PublicProfile, RandomDuelInput, RegisterInput, Result, TestResultInput, UpcomingCompetition,
   TR_Certificate, TR_Competition, TR_LeaderboardEntry, TR_User,
 } from '@/types/api'
 
 /**
- * Contrats des services. Aujourd'hui implémentés en local (localStorage, dossier ./local) ;
- * l'API NestJS (typerace-api) les remplacera en gardant exactement ces signatures (un client HTTP par interface).
+ * Contrats des services, implémentés par des clients HTTP de l'API NestJS (typerace-api, dossier ./http).
  */
 export interface AuthApi {
   register(input: RegisterInput): Promise<Result<TR_User>>
@@ -15,12 +14,18 @@ export interface AuthApi {
   logout(): Promise<void>
   getSession(): Promise<TR_User | null>
   requestPasswordReset(email: string): Promise<Result<{ sent: true }>>
+  /** Définit un nouveau mot de passe avec le jeton reçu par email. */
+  confirmPasswordReset(token: string, password: string): Promise<Result<{ reset: true }>>
+  /** Renouvelle le jeton d'accès (session glissante). */
+  refresh(): Promise<boolean>
+  /** Déconnecte tous les appareils. */
+  logoutEverywhere(): Promise<Result<{ loggedOut: true }>>
   checkUsername(username: string): Promise<Result<{ available: boolean }>>
 }
 
 export interface UsersApi {
   getById(userId: string): Promise<Result<TR_User>>
-  /** Trouve un joueur par nom d'utilisateur ou code joueur (profil public, sans email). */
+  /** Trouve un joueur par nom d'utilisateur, code joueur ou email exact (profil public, sans email). */
   findByHandle(handle: string): Promise<Result<PublicProfile>>
   getPublic(userId: string): Promise<Result<PublicProfile>>
   updateProfile(userId: string, patch: ProfilePatch): Promise<Result<TR_User>>
@@ -48,6 +53,10 @@ export interface DuelsApi {
   challenge(userId: string, input: ChallengeInput): Promise<Result<DuelView>>
   respond(duelId: string, userId: string, accept: boolean): Promise<Result<DuelView>>
   cancel(duelId: string, userId: string): Promise<Result<DuelView>>
+  /** Duel aléatoire : rejoint la file d'attente (apparié dès qu'un autre joueur attend). */
+  queueJoin(input: RandomDuelInput): Promise<Result<MatchStatus>>
+  queueStatus(): Promise<Result<MatchStatus>>
+  queueCancel(): Promise<Result<{ cancelled: true }>>
   /** Envoie la progression du joueur (à appeler pendant la frappe). */
   progress(duelId: string, userId: string, input: CompetitionProgressInput): Promise<Result<DuelView>>
 }
@@ -62,7 +71,9 @@ export interface CompetitionsApi {
   cancel(userId: string, id: string): Promise<Result<TR_Competition>>
   join(userId: string, idOrCode: string): Promise<Result<TR_Competition>>
   leave(userId: string, id: string): Promise<Result<TR_Competition>>
-  /** Démarre l'épreuve du participant (fixe l'heure de départ). */
+  /** Mes compétitions à venir ou en cours (rappels, reprise). */
+  upcoming(): Promise<UpcomingCompetition[]>
+  /** Démarre ou reprend l'épreuve du participant. */
   begin(userId: string, id: string): Promise<Result<TR_Competition>>
   progress(userId: string, id: string, input: CompetitionProgressInput): Promise<Result<TR_Competition>>
 }
